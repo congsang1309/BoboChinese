@@ -328,7 +328,7 @@ async function initSync(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mode==='db')pull()});
 async function signIn(email,pw,create){
  const c=await getSB();if(!c)return 'Sync is not set up yet.';
- const r=create?await c.auth.signUp({email,password:pw}):await c.auth.signInWithPassword({email,password:pw});
+ const r=create?await c.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}}):await c.auth.signInWithPassword({email,password:pw});
  if(r.error)return r.error.message;
  if(create&&!r.data.session)return 'Check your email and tap the confirmation link, then sign in here.';
  S.updated=Date.now();lsSave();await initSync();return '';
