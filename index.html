@@ -325,7 +325,8 @@ async function initSync(){
   if(dirty)flush();render();
  }catch(e){mode='local';ready=true;setSync('warn','Saved on this device')}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mode==='db')pull()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(mode==='db')pull()}else{stopAudio();flush()}});
+window.addEventListener('pagehide',()=>{lsSave();flush()});
 async function signIn(email,pw,create){
  const c=await getSB();if(!c)return 'Sync is not set up yet.';
  const r=create?await c.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}}):await c.auth.signInWithPassword({email,password:pw});
@@ -339,13 +340,32 @@ async function loadTest(key){return (S.td||{})[key]||null}
 
 /* ---------- audio ---------- */
 let tts=null;
+/* Recorded male voice clips (audio/index.json maps text -> clip id). Browser speech is only a fallback. */
+let CLIPS={};fetch('audio/index.json').then(r=>r.ok?r.json():{}).then(j=>{CLIPS=j||{}}).catch(()=>{});
+const player=new Audio();player.preload='auto';let playQueue=[];
+player.addEventListener('ended',()=>{if(playQueue.length)playClip(playQueue.shift())});
+function playClip(id){const rate=S.settings.rate||0.9;player.src='audio/'+id+'.mp3';player.playbackRate=Math.max(0.5,Math.min(1.5,rate/0.9));try{player.preservesPitch=true}catch(e){}
+ const p=player.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError')toast('Tap the speaker to play audio')})}
+function stopAudio(){playQueue=[];try{player.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 let zhVoice=null;
-function findVoice(){try{const vs=speechSynthesis.getVoices();zhVoice=vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh/i.test(v.lang))||null}catch(e){}}
-try{findVoice();speechSynthesis.onvoiceschanged=findVoice}catch(e){}
-async function say(text){
- const rate=S.settings.rate||0.9;
- if(tts){try{await tts.speak(text,{language:'zh-TW',rate});return}catch(e){if(e&&e.code==='not_granted')tts=null}}
- try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';if(zhVoice)u.voice=zhVoice;u.rate=rate;speechSynthesis.speak(u)}catch(e){toast('Audio is not available here')}
+const MALE=/(zhiwei|yunjhe|yunxi|yunyang|yunjian|yunze|kangkang|li-?mu|yu-?shu|han\b|male|男)/i, FEMALE=/(female|女|hanhan|yating|mei-?jia|tingting|sinji|xiaoxiao|hsiaochen|hsiaoyu)/i;
+function findVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^(zh|cmn)/i.test(v.lang));const tw=v=>/(TW|Hant)/i.test(v.lang);const male=v=>MALE.test(v.name)&&!FEMALE.test(v.name);
+ zhVoice=vs.find(v=>tw(v)&&male(v))||vs.find(male)||vs.find(tw)||vs[0]||null}catch(e){}}
+try{findVoice();speechSynthesis.addEventListener('voiceschanged',findVoice)}catch(e){}
+function speakTTS(text,partner){
+ try{const ss=speechSynthesis;if(ss.speaking||ss.pending)ss.cancel();if(!zhVoice)findVoice();
+  let v=zhVoice;if(partner){const vs=ss.getVoices().filter(x=>/^(zh|cmn)/i.test(x.lang));v=vs.find(x=>/(TW|Hant)/i.test(x.lang)&&!MALE.test(x.name))||vs.find(x=>!MALE.test(x.name))||zhVoice}
+  const u=new SpeechSynthesisUtterance(text);u.lang=v?v.lang:'zh-TW';if(v)u.voice=v;u.rate=S.settings.rate||0.9;
+  if(!partner&&(!v||!MALE.test(v.name)))u.pitch=0.75;
+  ss.resume();ss.speak(u)}catch(e){toast('Audio is not available here')}
+}
+function say(text,partner){
+ text=String(text||'').trim();if(!text)return;
+ stopAudio();
+ if(CLIPS[text])return playClip(CLIPS[text]);
+ const parts=text.split(/　+/).map(x=>x.trim()).filter(Boolean);
+ if(parts.length>1&&parts.every(x=>CLIPS[x])){playQueue=parts.slice(1).map(x=>CLIPS[x]);return playClip(CLIPS[parts[0]])}
+ speakTTS(text,partner);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){e.preventDefault();say(b.dataset.say)}});
 const sbtn=(t,big)=>`<button class="icon-btn${big?' big':''}" data-say="${esc(t)}" aria-label="Play audio">${icon('i-sound')}</button>`;
@@ -406,7 +426,7 @@ function viewLearn(m){
  let hero;
  if(off&&wt){hero=`<section class="hero off"><div><div class="kick">${WD[dayDate(t).getDay()]} · Your day off this week</div><h1>Test day!</h1><p class="lt">Weekly Test ${wt.u}: everything from ${UNIT_INFO[wt.u-1][0].split('·')[1].split(':')[0].trim()}. About 20 questions, 25 minutes.</p><button class="btn" data-act="wtest" data-u="${wt.u}">Start weekly test</button></div><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg></section>`}
  else if(off){hero=`<section class="hero off"><div><div class="kick">Your day off this week</div><h1>Rest day</h1><p class="lt">Relax! If you want, review a few flashcards or chat with 小美.</p><a class="btn" href="#cards">Review cards</a></div><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg></section>`}
- else if(nl&&!doneToday()){hero=`<section class="hero"><div><div class="kick">Today's lesson · Lesson ${nl.id} of ${LESSONS.length}</div><h1>${esc(nl.title)}</h1><p class="lt zh">${esc(nl.zh)}</p><div class="plan">${STEPS.map(s=>`<span>${s[1]} ${s[2]}m</span>`).join('')}</div><button class="btn" data-act="lesson" data-id="${nl.id}">${S.done[nl.id]?'Redo':'Start'} lesson</button></div><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg></section>`}
+ else if(nl&&!doneToday()){hero=`<section class="hero"><div><div class="kick">Today's lesson · Lesson ${nl.id} of ${LESSONS.length}</div><h1>${esc(nl.title)}</h1><p class="lt zh">${esc(nl.zh)}</p><div class="plan">${STEPS.map(s=>`<span>${s[1]} ${s[2]}m</span>`).join('')}</div><button class="btn" data-act="lesson" data-id="${nl.id}">${resumeOf(nl.id)?`Continue (part ${resumeOf(nl.id).step+1} of ${STEPS.length})`:S.done[nl.id]?'Redo lesson':'Start lesson'}</button></div><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg></section>`}
  else if(nl){hero=`<section class="hero"><div><div class="kick">Today's lesson is done</div><h1>Great work!</h1><p class="lt">Next up: Lesson ${nl.id}, ${esc(nl.title)}. Finish your 90 minutes with flashcards and partner chat, or study ahead.</p><div class="row"><a class="btn" href="#cards">Review cards</a><button class="btn ghost" data-act="lesson" data-id="${nl.id}">Study ahead</button></div></div><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg></section>`}
  else {hero=`<section class="hero off"><div><div class="kick">Book 1 complete</div><h1>All 15 lessons done!</h1><p class="lt">Take the final A1 test, then keep reviewing your cards. Book 2 (A2) comes next.</p><a class="btn" href="#tests">Go to tests</a></div><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg></section>`}
  // week strip
@@ -417,7 +437,7 @@ function viewLearn(m){
  for(let u=1;u<=NU;u++){
   path+=`<div class="unit u${u}"><div><h3>${UNIT_INFO[u-1][0]}</h3><p class="zh">${UNIT_INFO[u-1][1]}</p></div><span class="pill" style="background:rgba(255,255,255,.2);color:#fff">${unitLessons(u).filter(l=>lessonDone(l.id)).length}/${unitLessons(u).length}</span></div><div class="path">`;
   unitLessons(u).forEach((l,i)=>{const d=lessonDone(l.id),c=l.id===cur,lock=!d&&!c;const x=[0,44,70,44,0,-44][i%6];
-   path+=`<button class="node${lock?' lock':''}${c?' cur':''}" style="transform:translateX(${x}px)" data-act="${lock?'locked':'lesson'}" data-id="${l.id}" aria-label="Lesson ${l.id} ${esc(l.title)}">${c?'<span class="bubble">START</span>':''}<span class="disc">${d?icon('i-check'):lock?icon('i-lock'):l.id}</span><span class="nl"><span class="zh">${esc(l.zh)}</span>${esc(l.title)}</span></button>`});
+   path+=`<button class="node${lock?' lock':''}${c?' cur':''}" style="transform:translateX(${x}px)" data-act="${lock?'locked':'lesson'}" data-id="${l.id}" aria-label="Lesson ${l.id} ${esc(l.title)}">${c?`<span class="bubble">${resumeOf(l.id)?'CONTINUE':'START'}</span>`:''}<span class="disc">${d?icon('i-check'):lock?icon('i-lock'):l.id}</span><span class="nl"><span class="zh">${esc(l.zh)}</span>${esc(l.title)}</span></button>`});
   const tr=S.tests['w'+u];
   path+=`<button class="node test${weekTestOpen(u)||tr?'':' lock'}" data-act="${weekTestOpen(u)||tr?'wtest':'locked'}" data-u="${u}"><span class="disc">${icon('i-cup')}</span><span class="nl"><span class="zh">週考 ${u}</span>Weekly test${tr?` · ${tr.pct}%`:''}</span></button></div>`;
  }
@@ -440,8 +460,8 @@ document.addEventListener('click',e=>{
 /* ---------- RUNNER (full-screen flows) ---------- */
 const RUN={open:false,onClose:null};
 function openRun(label,onClose){RUN.open=true;RUN.onClose=onClose;$('#run').classList.add('open');$('#rlabel').textContent=label;document.body.style.overflow='hidden';startClock()}
-function closeRun(){RUN.open=false;$('#run').classList.remove('open');document.body.style.overflow='';stopClock();try{speechSynthesis.cancel()}catch(e){}const f=RUN.onClose;RUN.onClose=null;if(f)f();render()}
-$('#rclose').onclick=()=>{if(RUN.confirmClose&&!RUN.closing){RUN.closing=true;$('#rfin').innerHTML=`<div class="fb">Leave now?<small>Your progress in this part is not saved.</small></div><div class="row"><button class="btn ghost" id="stay">Keep going</button><button class="btn coral" id="leave">Leave</button></div>`;$('#rfoot').className='rfoot';$('#stay').onclick=()=>{RUN.closing=false;RUN.restoreFoot&&RUN.restoreFoot()};$('#leave').onclick=()=>{RUN.closing=false;closeRun()};return}closeRun()};
+function closeRun(){RUN.open=false;RUN.resumable=false;$('#run').classList.remove('open');document.body.style.overflow='';stopClock();stopAudio();const f=RUN.onClose;RUN.onClose=null;if(f)f();render()}
+$('#rclose').onclick=()=>{if(RUN.confirmClose&&!RUN.closing){RUN.closing=true;$('#rfin').innerHTML=`<div class="fb">Leave now?<small>${RUN.resumable?'Finished parts are saved. Next time you will continue from the start of this part.':'Your progress in this part is not saved.'}</small></div><div class="row"><button class="btn ghost" id="stay">Keep going</button><button class="btn coral" id="leave">Leave</button></div>`;$('#rfoot').className='rfoot';$('#stay').onclick=()=>{RUN.closing=false;RUN.restoreFoot&&RUN.restoreFoot()};$('#leave').onclick=()=>{RUN.closing=false;closeRun()};return}closeRun()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RUN.open)$('#rclose').click()});
 const setBar=p=>{$('#rbar').style.width=Math.round(p*100)+'%'};
 function foot(html,cls=''){$('#rfoot').className='rfoot '+cls;$('#rfin').innerHTML=html;RUN.restoreFoot=()=>foot(html,cls)}
@@ -493,17 +513,24 @@ function qReading(l,rq,first,r){r=r||l.d1;return{k:'mc',tag:first?'Reading':'',t
 
 /* ---------- LESSON FLOW ---------- */
 const STEPS=[['review','Review',10],['words1','Vocabulary I',15],['read1','Dialogue I',10],['grammar','Grammar',20],['words2','Vocabulary II',10],['read2','Dialogue II',10],['partner','Talk with 小美',10],['quiz','Quiz',5]];
+function resumeOf(id){const r=(S.resume||{})[id];return r&&r.step>0&&r.step<STEPS.length?r:null}
+function setResume(ctx){S.resume=S.resume||{};S.resume[ctx.l.id]={step:ctx.step,score:ctx.score,total:ctx.total,earned:ctx.earned,quiz:ctx.quiz??null,at:Date.now()};save()}
+function clearResume(id){if(S.resume&&S.resume[id]){delete S.resume[id];save()}}
 function startLesson(id){
  const l=LESSONS.find(x=>x.id===id);if(!l)return;
  const ctx={l,step:0,score:0,total:0,earned:0};
- openRun(`Lesson ${id}`);RUN.confirmClose=true;
+ const saved=resumeOf(id);
+ openRun(`Lesson ${id}`);RUN.confirmClose=true;RUN.resumable=true;
  const go=()=>{
   if(ctx.step>=STEPS.length)return finishLesson(ctx);
+  setResume(ctx);
   const [k,name,min]=STEPS[ctx.step];setBar(ctx.step/STEPS.length);$('#rlabel').textContent=`${name} · ${min} min`;
-  ({review:stepReview,words1:(c,n)=>stepWords(c,n,c.l.v1,'Vocabulary I'),words2:(c,n)=>stepWords(c,n,c.l.v2,'Vocabulary II'),read1:(c,n)=>stepReading(c,n,c.l.d1,'Dialogue I'),read2:(c,n)=>stepReading(c,n,c.l.d2,'Dialogue II'),grammar:stepGrammar,partner:stepPartner,quiz:stepQuiz})[k](ctx,()=>{ctx.step++;go()});
+  ({review:stepReview,words1:(c,n)=>stepWords(c,n,c.l.v1,'Vocabulary I'),words2:(c,n)=>stepWords(c,n,c.l.v2,'Vocabulary II'),read1:(c,n)=>stepReading(c,n,c.l.d1,'Dialogue I'),read2:(c,n)=>stepReading(c,n,c.l.d2,'Dialogue II'),grammar:stepGrammar,partner:stepPartner,quiz:stepQuiz})[k](ctx,()=>{ctx.step++;setResume(ctx);go()});
  };
+ const resume=()=>{Object.assign(ctx,{step:saved.step,score:saved.score||0,total:saved.total||0,earned:saved.earned||0});if(saved.quiz!=null)ctx.quiz=saved.quiz;go()};
  // intro
  $('#rbody').innerHTML=`<div class="celebrate"><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg><span class="step-tag">Lesson ${l.id} · ${esc(l.topic)}</span><h1>${esc(l.title)}</h1><p class="zh" style="font-size:26px">${esc(l.zh)}</p><div class="card" style="text-align:left;max-width:460px;margin:16px auto">${STEPS.map(s=>`<div class="row" style="justify-content:space-between;padding:4px 0"><b>${s[1]}</b><span class="mute">${s[2]} min</span></div>`).join('')}</div></div>`;
+ if(saved){setBar(saved.step/STEPS.length);foot(`<button class="btn ghost" id="restart">Start over</button><button class="btn" id="go">Continue: ${esc(STEPS[saved.step][1])}</button>`);$('#go').onclick=resume;$('#restart').onclick=()=>{clearResume(id);go()};$('#rbody').insertAdjacentHTML('beforeend',`<p class="center"><b>You stopped at part ${saved.step+1} of ${STEPS.length}: ${esc(STEPS[saved.step][1])}.</b><br><span class="mute">Tap Continue to pick up where you left off.</span></p>`);return}
  setBar(0);foot(`<span class="mute">About 90 minutes. Take a break between parts if you like.</span><button class="btn" id="go">Let's go</button>`);$('#go').onclick=go;
 }
 function intro(tag,title,html,btn,next){$('#rbody').innerHTML=`<span class="step-tag">${esc(tag)}</span><h2>${esc(title)}</h2>${html}`;foot(`<span></span><button class="btn" id="nx">${btn}</button>`);$('#nx').onclick=next}
@@ -560,7 +587,7 @@ function stepQuiz(ctx,next){
  intro('Lesson quiz',`${qs.length} questions`,'<p>A mix of everything from today, plus a little review of older words.</p>','Start quiz',()=>runQuestions(qs.map(q=>Object.assign(q,{tag:'Lesson quiz'})),ctx,()=>{ctx.quiz=Math.round((ctx.score-before)/Math.max(1,ctx.total-bt)*100);next()},{retry:false}));
 }
 function finishLesson(ctx){
- RUN.confirmClose=false;setBar(1);
+ RUN.confirmClose=false;setBar(1);if(S.resume)delete S.resume[ctx.l.id];
  const xp=10+ctx.earned;S.xp+=xp;const first=!S.done[ctx.l.id];
  S.done[ctx.l.id]={day:first?today():(S.done[ctx.l.id].day),quiz:ctx.quiz??null,at:Date.now()};
  markStudy();save();flush();
@@ -645,7 +672,7 @@ function msgNode(m){const d=document.createElement('div');d.className='msg '+(m.
  if(m.fix){const f=document.createElement('div');f.className='fix';f.textContent='Correction: '+m.fix;d.appendChild(f)}
  if(m.note){const f=document.createElement('div');f.className='fix';f.style.background='var(--sky-bg)';f.textContent=m.note;d.appendChild(f)}
  const a=document.createElement('div');a.className='acts';
- const b1=document.createElement('button');b1.textContent='Listen';b1.onclick=()=>say(m.zh);
+ const b1=document.createElement('button');b1.textContent='Listen';b1.onclick=()=>say(m.zh,true);
  const b2=document.createElement('button');b2.textContent='Pinyin';b2.onclick=()=>p.hidden=!p.hidden;
  const b3=document.createElement('button');b3.textContent='English';b3.onclick=()=>e.hidden=!e.hidden;
  a.append(b1,b2,b3);d.appendChild(a);return d}
