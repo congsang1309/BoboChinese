@@ -1,0 +1,14 @@
+{
+  "name": "Bobo Chinese 波波中文",
+  "short_name": "波波中文",
+  "description": "Traditional Chinese A1 course based on 當代中文課程 1: daily lessons, flashcards, tests and an AI partner.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#12b886",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
