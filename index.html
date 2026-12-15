@@ -180,6 +180,24 @@ input.txt,textarea.txt{width:100%;font:inherit;font-size:18px;padding:12px 14px;
 .msg .acts button{border:0;background:var(--soft);border-radius:10px;padding:4px 10px;font-size:13px;font-weight:800;min-height:34px}
 .composer{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;gap:8px;align-items:center}.composer input{flex:1}.composer .btn{flex:none;width:56px;padding:0}.composer svg{width:22px;height:22px}
 @media(max-width:820px){.composer{bottom:70px}}
+#run .composer{position:static}
+/* focus chat: full screen, nothing else on screen while typing */
+.chead{display:none}
+.chatwrap.focus{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:70;background:var(--bg);display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) 12px calc(6px + env(safe-area-inset-bottom))}
+.chatwrap.focus .chead{display:flex;align-items:center;gap:10px;padding:2px 0 8px;border-bottom:2px solid var(--line);max-width:760px;width:100%;margin:0 auto}
+.chatwrap.focus .chead svg{width:36px;height:36px;flex:none}
+.chatwrap.focus .chead .ct{flex:1;min-width:0}.chatwrap.focus .chead .ct b{display:block}
+.chatwrap.focus .chead .ct span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatwrap.focus .chead .btn{flex:none;min-height:42px;padding:6px 14px;font-size:15px}
+.chatwrap.focus .chat{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 2px;max-width:760px;width:100%;margin:0 auto}
+.chatwrap.focus #chatnote{max-width:760px;width:100%;margin:0 auto}
+.chatwrap.focus .composer{position:static;max-width:760px;width:100%;margin:0 auto;padding:8px 0 4px}
+.chatwrap .msg{contain:content}
+body.chatfocus{overflow:hidden}
+body.chatfocus #nav,body.chatfocus #run .rhead,body.chatfocus #run .rfoot{display:none}
+.wordcard .wex{display:flex;gap:10px;align-items:center;text-align:left;margin-top:18px;padding-top:14px;border-top:2px dashed var(--line)}
+.wordcard .wex .t{flex:1}.wordcard .wex .zh{font-size:20px}.wordcard .wex .py{font-size:15px}.wordcard .wex .en{font-size:15px;font-weight:600;color:var(--mute);margin-top:2px}
+.wordcard .wex .lbl{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--grape)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .chip{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px;min-height:40px}
 /* tests */
@@ -416,6 +434,7 @@ function render(){
  const m=$('#main');
  if(r!=='partner')stopClock();
  ({learn:viewLearn,cards:viewCards,partner:viewPartner,tests:viewTests,progress:viewProgress})[r](m);
+ if(!document.querySelector('.chatwrap.focus'))document.body.classList.remove('chatfocus');
 }
 
 /* ---------- LEARN (home) ---------- */
@@ -460,7 +479,7 @@ document.addEventListener('click',e=>{
 /* ---------- RUNNER (full-screen flows) ---------- */
 const RUN={open:false,onClose:null};
 function openRun(label,onClose){RUN.open=true;RUN.onClose=onClose;$('#run').classList.add('open');$('#rlabel').textContent=label;document.body.style.overflow='hidden';startClock()}
-function closeRun(){RUN.open=false;RUN.resumable=false;$('#run').classList.remove('open');document.body.style.overflow='';stopClock();stopAudio();const f=RUN.onClose;RUN.onClose=null;if(f)f();render()}
+function closeRun(){document.body.classList.remove('chatfocus');RUN.open=false;RUN.resumable=false;$('#run').classList.remove('open');document.body.style.overflow='';stopClock();stopAudio();const f=RUN.onClose;RUN.onClose=null;if(f)f();render()}
 $('#rclose').onclick=()=>{if(RUN.confirmClose&&!RUN.closing){RUN.closing=true;$('#rfin').innerHTML=`<div class="fb">Leave now?<small>${RUN.resumable?'Finished parts are saved. Next time you will continue from the start of this part.':'Your progress in this part is not saved.'}</small></div><div class="row"><button class="btn ghost" id="stay">Keep going</button><button class="btn coral" id="leave">Leave</button></div>`;$('#rfoot').className='rfoot';$('#stay').onclick=()=>{RUN.closing=false;RUN.restoreFoot&&RUN.restoreFoot()};$('#leave').onclick=()=>{RUN.closing=false;closeRun()};return}closeRun()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RUN.open)$('#rclose').click()});
 const setBar=p=>{$('#rbar').style.width=Math.round(p*100)+'%'};
@@ -507,6 +526,8 @@ function qListen(w,pool){const ds=distract(w,pool,'h');return{k:'mc',title:'List
 function qPinyin(w,pool){const ds=distract(w,pool,'p');return{k:'mc',title:'Choose the right pinyin',prompt:w.h,opts:[{t:w.p},...ds.map(d=>({t:d.p}))],a:0,why:`${w.h} = ${w.p} (${w.en})`,word:w.h,sec:'Vocabulary'}}
 function qTypePy(w){return{k:'type',title:'Memory check: type the pinyin (tones optional)',prompt:w.h,sub:w.en,accept:[w.p],show:w.p,ph:'e.g. ni hao',why:`${w.h} = ${w.p} (${w.en})`,word:w.h,sec:'Memory check'}}
 function qTypeHanFromEn(w,pool){const ds=distract(w,pool,'h');return{k:'mc',title:`Memory check: how do you write “${w.en}”?`,sub:'',prompt:w.p,promptHtml:`<span class="py" style="font-size:24px">${esc(w.p)}</span>`,opts:[{t:w.h,han:1},...ds.map(d=>({t:d.h,han:1}))],a:0,why:`${w.p} = ${w.h} (${w.en})`,word:w.h,sec:'Memory check'}}
+function qCloze(w,pool){const ex=w.ex;if(!ex||!ex[0].includes(w.h))return null;const ds=distract(w,pool.filter(x=>!ex[0].includes(x.h)),'h');if(ds.length<3)return null;
+ return{k:'mc',title:'Fill in the blank',prompt:ex[0].replace(w.h,'___'),promptHtml:`<span class="han" style="font-size:24px">${ex[0].split(w.h).map(esc).join('<u style="display:inline-block;min-width:2.4em;border-bottom:3px solid var(--sky);text-decoration:none">&nbsp;</u>')}</span>`,sub:ex[2],opts:[{t:w.h,s:w.p,han:1},...ds.map(d=>({t:d.h,s:d.p,han:1}))],a:0,why:`${ex[0]} (${ex[1]}) = ${ex[2]}`,word:w.h,sec:'Vocabulary'}}
 function qGrammar(g,l){if(g.t==='build')return{k:'build',title:'Build the sentence',en:g.en,tiles:g.w,p:g.p,why:'',sec:'Grammar',lesson:l.id};return{k:'mc',title:g.en,prompt:g.q,opts:g.o.map(t=>({t,han:/[一-鿿]/.test(t)})),a:g.a,why:g.why,sec:'Grammar',lesson:l.id}}
 function qListenSentence(ex,pool){const ds=shuffle(pool.filter(x=>x[2]!==ex[2])).slice(0,3);return{k:'mc',title:'Listen. What does it mean?',say:ex[0],opts:[{t:ex[2]},...ds.map(d=>({t:d[2]}))],a:0,why:`${ex[0]} (${ex[1]}) = ${ex[2]}`,sec:'Listening'}}
 function qReading(l,rq,first,r){r=r||l.d1;return{k:'mc',tag:first?'Reading':'',title:`${rq.q}  ${rq.en}`,promptHtml:`<div class="card" style="font-size:18px">${r.lines.map(x=>`<div class="zh"><b>${esc(x[0])}：</b>${esc(x[1])}</div>`).join('')}</div>`,prompt:' ',opts:rq.o.map(t=>({t})),a:rq.a,why:rq.why,sec:'Reading',lesson:l.id}}
@@ -538,11 +559,19 @@ function runQuestions(qs,ctx,next,opts={}){
  let i=0;const queue=qs.slice();const retry=new Set();
  const one=()=>{if(i>=queue.length)return next();const q=queue[i];delete q._answered;delete q._order;delete q._tiles;
   if(opts.bar)opts.bar(i/queue.length);
-  renderQ(q,ok=>{ctx.total++;if(ok){ctx.score++;ctx.earned+=2}else if(q.word){lapse(q.word);if(!retry.has(q)&&opts.retry!==false){retry.add(q);queue.push(q)}}i++;one()})};one()}
+  renderQ(q,ok=>{if(opts.onResult)opts.onResult(q,ok);ctx.total++;if(ok){ctx.score++;ctx.earned+=2}else if(q.word){lapse(q.word);if(!retry.has(q)&&opts.retry!==false){retry.add(q);queue.push(q)}}i++;one()})};one()}
 function stepReview(ctx,next){
- const due=dueCards().slice(0,25);
- if(!due.length){intro('Warm-up review','Nothing to review yet','<p>No cards are due today. Your new words will come back tomorrow for review. 加油！</p>','Continue',next);return}
- intro('Warm-up review',`Review ${due.length} cards`,'<p>Flip each card, say it out loud, then rate how well you remembered it. Cards you miss come back sooner.</p>','Start review',()=>flashSession(due,()=>{save();next()},ctx));
+ // Revision as a quiz: due flashcards first, topped up with older words, plus grammar from earlier lessons.
+ const due=dueCards().slice(0,20).map(W).filter(Boolean);const dueSet=new Set(due.map(w=>w.h));
+ const older=WORDS.filter(x=>x.lesson<ctx.l.id&&!dueSet.has(x.h));
+ const ws=due.concat(pick(older,Math.max(0,15-due.length)));
+ const prevG=LESSONS.filter(l=>l.id<ctx.l.id).flatMap(l=>l.grammar.flatMap(g=>g.quiz.map(q=>[q,l])));
+ if(!ws.length){intro('Warm-up review','Nothing to review yet','<p>This is your first lesson, so there is nothing to review. From the next lesson on, this part is a review quiz of older words and grammar. 加油！</p>','Continue',next);return}
+ const pool=WORDS.filter(x=>x.lesson<=ctx.l.id);
+ const types=[qMeaning,qCloze,qReverse,qListen,qPinyin,qTypeHanFromEn,qCloze];
+ const qs=shuffle([...shuffle(ws).map((w,i)=>types[i%types.length](w,pool)||qMeaning(w,pool)),...pick(prevG,Math.min(5,prevG.length)).map(([q,l])=>qGrammar(q,l))]).map(q=>Object.assign(q,{tag:'Review quiz'}));
+ const onResult=(q,ok)=>{if(!q.word)return;if(ok){if(dueSet.has(q.word)&&!q._missed){grade(q.word,2);dueSet.delete(q.word)}}else q._missed=true};
+ intro('Warm-up review',`Review quiz · ${qs.length} questions`,`<p>${due.length?`${due.length} of your flashcards are due today, mixed with older words and grammar from earlier lessons.`:'Older words and grammar from earlier lessons.'} Wrong answers come back at the end, and those words show up again sooner.</p>`,'Start review',()=>runQuestions(qs,ctx,()=>{save();next()},{onResult}));
 }
 function stepWords(ctx,next,list,tag){
  const ws=list.map(w=>W(w[0])).filter(Boolean);let i=0;if(!ws.length)return next();
@@ -552,7 +581,7 @@ function stepWords(ctx,next,list,tag){
    const qs=shuffle(ws.flatMap(w=>[[qMeaning,qReverse,qListen,qPinyin][Math.floor(Math.random()*4)](w,pool)]));
    intro(tag,'Practice time','<p>Now let\'s check the new words. Wrong answers come back at the end.</p>','Start',()=>runQuestions(qs,ctx,next));return}
   const w=ws[i];
-  $('#rbody').innerHTML=`<span class="step-tag">${tag} · word ${i+1} of ${ws.length}</span><div class="card wordcard"><div class="bigzh">${esc(w.h)}</div><div class="py">${esc(w.p)}</div><div class="en">${esc(w.en)}</div><div class="spacer"></div>${sbtn(w.h,1)}</div><p class="mute center small">Tap the speaker, listen, and repeat out loud 3 times. Then write the character once on paper.</p>`;
+  $('#rbody').innerHTML=`<span class="step-tag">${tag} · word ${i+1} of ${ws.length}</span><div class="card wordcard"><div class="bigzh">${esc(w.h)}</div><div class="py">${esc(w.p)}</div><div class="en">${esc(w.en)}</div><div class="spacer"></div>${sbtn(w.h,1)}${w.ex?`<div class="wex">${sbtn(w.ex[0])}<div class="t"><div class="lbl">Example</div><div class="zh">${esc(w.ex[0])}</div><div class="py">${esc(w.ex[1])}</div><div class="en">${esc(w.ex[2])}</div></div></div>`:''}</div><p class="mute center small">Listen to the word and the example, and repeat both out loud 3 times. Then write the character once on paper.</p>`;
   foot(`<button class="btn ghost" id="pv" ${i?'':'disabled'}>Back</button><button class="btn" id="nx">${i===ws.length-1?'Practice':'Next'}</button>`);
   $('#pv').onclick=()=>{i--;show()};$('#nx').onclick=()=>{i++;show()};
   say(w.h);
@@ -575,16 +604,22 @@ function stepReading(ctx,next,r,tag){
  $('#nx').onclick=()=>runQuestions(r.qs.map((q,i)=>qReading(ctx.l,q,i===0,r)),ctx,next,{retry:false});
 }
 function stepPartner(ctx,next){
- $('#rbody').innerHTML=`<span class="step-tag">Speaking practice</span><h2>Chat with 小美</h2><div class="card"><p><b>Today's task:</b> ${esc(ctx.l.chat)}</p><p class="mute small">Write at least 4 messages in Chinese (characters or pinyin are both fine). Read 小美's answers out loud.</p></div><div id="lchat"></div>`;
+ $('#rbody').innerHTML=`<span class="step-tag">Speaking practice</span><h2>Chat with 小美</h2><div class="card"><p><b>Today's task:</b> ${esc(ctx.l.chat)}</p><p class="mute small">Write at least 4 messages in Chinese (characters or pinyin are both fine). Read 小美's answers out loud. While you chat, everything else is hidden. Tap <b>Done</b> when you finish and the next part starts.</p></div><div id="lchat"></div>`;
  const box=$('#lchat');let sent=0;
- mountChat(box,{scenario:ctx.l.chat,lesson:ctx.l,compact:true,onSend:()=>{sent++;if(sent>=4)$('#nx').textContent='Done chatting'}});
- foot(`<span class="mute small">No AI here? You can skip this part.</span><button class="btn" id="nx">Skip for now</button>`);$('#nx').onclick=()=>{ctx.earned+=Math.min(sent,6)*2;next()};
+ const fin=()=>{ctx.earned+=Math.min(sent,6)*2;next()};
+ mountChat(box,{scenario:ctx.l.chat,lesson:ctx.l,title:'Chat with 小美',task:ctx.l.chat,doneLabel:'Done · Next part',onDone:fin,onSend:()=>{sent++;if(sent>=4)$('#nx').textContent='Done chatting'}});
+ foot(`<span class="mute small">No AI here? You can skip this part.</span><button class="btn" id="nx">Skip for now</button>`);$('#nx').onclick=fin;
 }
 function stepQuiz(ctx,next){
- const l=ctx.l,pool=WORDS.filter(x=>x.lesson<=l.id),ws=l.words.map(w=>W(w[0]));
- const gx=l=>l.grammar.flatMap(g=>g.ex),gq=l.grammar.flatMap(g=>g.quiz);const qs=[...pick(ws,4).map((w,i)=>[qMeaning,qListen,qReverse,qTypePy][i](w,pool)),...pick(gq,3).map(q=>qGrammar(q,l)),qListenSentence(pick(gx(l),1)[0],LESSONS.flatMap(gx)),...pick(WORDS.filter(x=>x.lesson<l.id),2).map(w=>qMeaning(w,pool))];
+ const l=ctx.l,pool=WORDS.filter(x=>x.lesson<=l.id),ws=l.words.map(w=>W(w[0])).filter(w=>w&&w.lesson===l.id);
+ const types=[qMeaning,qListen,qCloze,qReverse,qPinyin,qCloze,qTypeHanFromEn,qTypePy];
+ const gq=l.grammar.flatMap(g=>g.quiz);
+ const sents=[...l.grammar.flatMap(g=>g.ex),...ws.filter(w=>w.ex).map(w=>w.ex)];const allS=LESSONS.flatMap(x=>[...x.grammar.flatMap(g=>g.ex),...Object.values(x.wx||{})]);
+ const rq=[...l.d1.qs.map(q=>[q,l.d1]),...l.d2.qs.map(q=>[q,l.d2])];
+ const old=WORDS.filter(x=>x.lesson<l.id);
+ const qs=[...pick(ws,8).map((w,i)=>types[i]&&types[i](w,pool)||qMeaning(w,pool)),...pick(gq,6).map(q=>qGrammar(q,l)),...pick(sents,2).map(x=>qListenSentence(x,allS)),...pick(rq,2).map(([q,r])=>qReading(l,q,false,r)),...pick(old,3).map((w,i)=>(i===1&&qCloze(w,pool))||qMeaning(w,pool))];
  const before=ctx.score,bt=ctx.total;
- intro('Lesson quiz',`${qs.length} questions`,'<p>A mix of everything from today, plus a little review of older words.</p>','Start quiz',()=>runQuestions(qs.map(q=>Object.assign(q,{tag:'Lesson quiz'})),ctx,()=>{ctx.quiz=Math.round((ctx.score-before)/Math.max(1,ctx.total-bt)*100);next()},{retry:false}));
+ intro('Lesson quiz',`${qs.length} questions`,'<p>A mix of everything from today: words, grammar, listening and the dialogues, plus a little review of older words.</p>','Start quiz',()=>runQuestions(qs.map(q=>Object.assign(q,{tag:'Lesson quiz'})),ctx,()=>{ctx.quiz=Math.round((ctx.score-before)/Math.max(1,ctx.total-bt)*100);next()},{retry:false}));
 }
 function finishLesson(ctx){
  RUN.confirmClose=false;setBar(1);if(S.resume)delete S.resume[ctx.l.id];
@@ -752,10 +787,20 @@ function msgNode(m){const d=document.createElement('div');d.className='msg '+(m.
  a.append(b1,b2,b3);d.appendChild(a);return d}
 async function mountChat(box,o){
  const hist=o.hist||[];
- box.innerHTML=`<div class="chat" id="chatlog"></div><div id="chatnote"></div><div class="composer"><button class="btn ghost" id="chatretry" aria-label="Retry" title="Ask 小美 again" style="font-size:22px;font-weight:800" hidden>↻</button><input class="txt" id="chatin" placeholder="Say anything: Chinese, pinyin or English…" autocomplete="off"><button class="btn" id="chatsend" aria-label="Send" style="padding:12px 16px">${icon('i-send')}</button></div>`;
+ box.classList.add('chatwrap');
+ box.innerHTML=`<div class="chead"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#bobo"/></svg><div class="ct"><b>${esc(o.title||'小美')}</b>${o.task?`<span>${esc(o.task)}</span>`:''}</div><button class="btn" id="chatdone">${esc(o.doneLabel||'Done')}</button></div><div class="chat" id="chatlog"></div><div id="chatnote"></div><div class="composer"><button class="btn ghost" id="chatretry" aria-label="Retry" title="Ask 小美 again" style="font-size:22px;font-weight:800" hidden>↻</button><input class="txt" id="chatin" placeholder="Say anything: Chinese, pinyin or English…" autocomplete="off"><button class="btn" id="chatsend" aria-label="Send" style="padding:12px 16px">${icon('i-send')}</button></div>`;
  const log=box.querySelector('#chatlog'),inp=box.querySelector('#chatin'),btn=box.querySelector('#chatsend'),note=box.querySelector('#chatnote'),rbtn=box.querySelector('#chatretry');
  const showRetry=()=>{rbtn.hidden=!hist.some(m=>m.r==='me')};showRetry();
  hist.forEach(m=>log.appendChild(msgNode(m)));
+ // Focus mode: the chat fills the screen (nav, lesson bar and footer hidden) and follows the keyboard.
+ const vv=window.visualViewport;
+ const toEnd=()=>{log.scrollTop=log.scrollHeight};
+ const fit=()=>{if(!box.isConnected){unfit();return}if(!box.classList.contains('focus'))return;if(vv){box.style.height=vv.height+'px';box.style.top=vv.offsetTop+'px'}toEnd()};
+ const unfit=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}document.body.classList.remove('chatfocus')};
+ const enter=()=>{if(box.classList.contains('focus'))return;box.classList.add('focus');document.body.classList.add('chatfocus');if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}fit();toEnd()};
+ const leave=()=>{box.classList.remove('focus');box.style.height='';box.style.top='';unfit();inp.blur()};
+ box.querySelector('#chatdone').onclick=()=>{leave();if(o.onDone)o.onDone()};
+ inp.addEventListener('focus',enter);
  const sm=await getSample();
  if(!sm){note.innerHTML='<div class="card"><p><b>小美 needs a free Gemini key.</b> Get one at aistudio.google.com/apikey and paste it in Progress → Settings → AI partner. Meanwhile, practise by reading the dialogue aloud.</p><a class="btn sky" href="#progress">Open settings</a></div>';inp.disabled=true;btn.disabled=true;return}
  let busy=false,gen=0,wait=null,slow=null,ctl=null;
@@ -776,7 +821,7 @@ async function mountChat(box,o){
    else{hist.push(me);log.appendChild(msgNode(me))}
    inp.value='';o.onSend&&o.onSend()}
   showRetry();
-  wait=document.createElement('div');wait.className='msg ai mute';wait.textContent='小美 is typing…';log.appendChild(wait);wait.scrollIntoView({block:'end',behavior:'smooth'});
+  wait=document.createElement('div');wait.className='msg ai mute';wait.textContent='小美 is typing…';log.appendChild(wait);if(box.classList.contains('focus'))toEnd();else wait.scrollIntoView({block:'end'});
   const w=wait;slow=setTimeout(()=>{if(w.isConnected&&!w.classList.contains('aierr'))w.textContent='小美 is thinking… Google is slow right now, still trying. Tap ↻ to ask again.'},10000);
   try{
    const h=hist.length?hist.slice(-20):[{r:'me',t:'(Start the conversation with a greeting and a first question.)'}];
@@ -789,12 +834,12 @@ async function mountChat(box,o){
   }catch(e){if(my!==gen)return;console.warn('小美 error',e);w.classList.add('aierr');w.textContent=aiErrText(e);
    if(e&&e.code!=='bad_key'&&e.code!=='no_model'){const rb=document.createElement('button');rb.className='btn ghost';rb.style.cssText='display:block;margin-top:8px;padding:6px 14px;font-size:14px';rb.textContent='↻ Retry';rb.onclick=()=>send('',true);w.appendChild(rb)}}
   clearTimeout(slow);wait=null;
-  log.lastElementChild?.scrollIntoView({block:'end',behavior:'smooth'});
-  busy=false;btn.disabled=false;showRetry();inp.focus();
+  if(box.classList.contains('focus'))toEnd();else log.lastElementChild?.scrollIntoView({block:'end'});
+  busy=false;btn.disabled=false;showRetry();if(box.classList.contains('focus'))inp.focus();
  };
  rbtn.onclick=()=>send('',true);
  btn.onclick=()=>send();inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send()}};
- if(!hist.length){note.innerHTML='<button class="btn sky" id="chatstart">Start chatting</button>';note.querySelector('#chatstart').onclick=()=>{note.innerHTML='';send('')}}
+ if(!hist.length){note.innerHTML='<button class="btn sky" id="chatstart">Start chatting</button>';note.querySelector('#chatstart').onclick=()=>{note.innerHTML='';enter();send('')}}
 }
 function viewPartner(m){
  const ids=Object.keys(S.done).map(Number);const l=ids.length?LESSONS.find(x=>x.id===Math.max(...ids)):null;
@@ -805,7 +850,7 @@ function viewPartner(m){
  <div class="chips" id="topics">${topics.map((t,i)=>`<button class="chip${CHAT.scenario[0]===t[0]?' on':''}" data-i="${i}" style="${CHAT.scenario[0]===t[0]?'border-color:var(--jade);background:var(--jade-bg)':''}">${esc(t[0])}</button>`).join('')}${CHAT.hist.length?'<button class="chip" id="newchat">New chat</button>':''}</div><div id="pchat"></div>`;
  m.querySelectorAll('#topics [data-i]').forEach(b=>b.onclick=()=>{CHAT.scenario=topics[+b.dataset.i];CHAT.hist=[];render()});
  const n=m.querySelector('#newchat');if(n)n.onclick=()=>{CHAT.hist=[];render()};
- mountChat($('#pchat'),{scenario:CHAT.scenario[1],hist:CHAT.hist,onSend:()=>{markStudy();save()}});
+ mountChat($('#pchat'),{scenario:CHAT.scenario[1],hist:CHAT.hist,title:'Chat with 小美',task:CHAT.scenario[0],onSend:()=>{markStudy();save()}});
  startClock();
 }
 
@@ -925,7 +970,7 @@ function viewProgress(m){
  <div class="row" style="margin-top:12px"><button class="btn ghost" data-say="你好！我是波波。我們一起學中文吧！">Test audio</button></div>
  </div><div class="spacer"></div>
  <div class="grid2"><div class="card"><h3>Account &amp; sync</h3>${!CFG.supabaseUrl?'<p class="small mute">Sync is not set up yet. Your progress is saved on this device.</p>':mode==='db'?`<p>Signed in as <b id="acct"></b>. Your progress syncs between your phone and laptop.</p><button class="btn ghost" id="so">Sign out</button>`:`<p class="small mute">Sign in with the same email on your phone and laptop to sync.</p><input class="txt" id="em" type="email" autocomplete="email" placeholder="Email"><div class="spacer" style="height:8px"></div><input class="txt" id="pw" type="password" autocomplete="current-password" placeholder="Password (6+ characters)"><div class="row" style="margin-top:10px"><button class="btn" id="si">Sign in</button><button class="btn ghost" id="su">Create account</button></div><p class="small" id="amsg"></p>`}</div>
- <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v10</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
+ <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v11</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
  <details><summary>Backup or move progress</summary><p class="small mute">Copy this text to keep a backup. Paste a backup and press Restore to load it.</p><textarea class="txt" id="bk" rows="4" style="font-size:13px"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkc">Copy backup</button><button class="btn coral" id="bkr">Restore</button></div></details>
  <details><summary>Start over</summary><p class="small">This erases all lessons, cards and tests.</p><button class="btn coral" id="reset">Erase my progress</button></details></div>
  <div class="spacer"></div><p class="small mute">Words and grammar follow 當代中文課程 1 (A Course in Contemporary Chinese 1), Lessons 1–15, at TOCFL A1 level. Dialogues are short practice versions set in the book's situations.</p>`;
@@ -946,7 +991,7 @@ function viewProgress(m){
 
 /* ---------- boot ---------- */
 fetch('lessons.json').then(r=>r.json()).then(d=>{
- LESSONS=d.lessons;LESSONS.forEach(l=>{l.words=[...l.v1,...l.v2];l.reading=l.d1});LESSONS.forEach(l=>l.words.forEach(w=>{const o={h:w[0],p:w[1],en:w[2],lesson:l.id};WORDS.push(o);WMAP[w[0]]=o}));
+ LESSONS=d.lessons;LESSONS.forEach(l=>{l.words=[...l.v1,...l.v2];l.reading=l.d1});LESSONS.forEach(l=>l.words.forEach(w=>{const o={h:w[0],p:w[1],en:w[2],lesson:l.id,ex:(l.wx||{})[w[0]]||null};WORDS.push(o);WMAP[w[0]]=o}));
  const loc=lsLoad();if(loc)S=Object.assign(DEFAULT(),loc);migrate();
  render();initSync();
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{reg.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
