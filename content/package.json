@@ -1,0 +1,1 @@
+{"name":"bobo-content","private":true,"description":"Builds ../lessons.json: npm i && node build.js","dependencies":{"opencc-js":"^1.0.5","pinyin-pro":"^3.26.0"}}
