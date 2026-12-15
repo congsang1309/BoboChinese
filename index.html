@@ -635,7 +635,7 @@ const AI_BASE='https://generativelanguage.googleapis.com/v1beta/';
 const AI_FALLBACKS=['gemini-flash-latest','gemini-flash-lite-latest','gemini-2.5-flash','gemini-2.5-flash-lite'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let aiModelList=null,aiCooldown={},aiNoThink={};
-function fetchT(url,opt,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,{...opt,signal:c.signal}).finally(()=>clearTimeout(t))}
+function fetchT(url,opt,ms,sig){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);if(sig){if(sig.aborted)c.abort();else sig.addEventListener('abort',()=>c.abort(),{once:true})}return fetch(url,{...opt,signal:c.signal}).finally(()=>clearTimeout(t))}
 async function aiModels(key,first){
  // the user's model first, then fallbacks that exist for this key
  let avail=aiModelList;
@@ -647,8 +647,8 @@ async function aiModels(key,first){
  return [...new Set(list.filter(Boolean))].filter((n,i)=>i===0||!(aiCooldown[n]>now)).slice(0,3);
 }
 function aiErr(code,detail,status){return{code,detail:detail||'',status:status||0}}
-async function aiCall(key,model,body,ms){
- let r;try{r=await fetchT(AI_BASE+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)},ms)}catch(e){if(e&&e.name==='AbortError')throw aiErr('timeout','No answer from '+model+' after '+Math.round(ms/1000)+'s');throw aiErr(navigator.onLine===false?'offline':'network','Could not reach Google ('+(e&&e.message||'network error')+')')}
+async function aiCall(key,model,body,ms,sig){
+ let r;try{r=await fetchT(AI_BASE+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)},ms,sig)}catch(e){if(sig&&sig.aborted)throw aiErr('cancelled');if(e&&e.name==='AbortError')throw aiErr('timeout','No answer from '+model+' after '+Math.round(ms/1000)+'s');throw aiErr(navigator.onLine===false?'offline':'network','Could not reach Google ('+(e&&e.message||'network error')+')')}
  let j=null;try{j=await r.json()}catch(e){}
  const gmsg=(j&&j.error&&j.error.message)||'';
  if(!r.ok){
@@ -671,15 +671,17 @@ async function getSample(){const key=getKey();if(!key)return null;
   const body={contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.8},
    safetySettings:['HARASSMENT','HATE_SPEECH','SEXUALLY_EXPLICIT','DANGEROUS_CONTENT'].map(c=>({category:'HARM_CATEGORY_'+c,threshold:'BLOCK_ONLY_HIGH'}))};
   if(/\(JSON\):\s*$/.test(prompt))body.generationConfig.responseMimeType='application/json';
-  const models=await aiModels(key,first);let last=null;const t0=Date.now(),CAP=opts.cap||40000;
+  let models=await aiModels(key,first);let last=null;
+  // fast mode (the ↻ button): start with the quick lite model, then the usual one
+  if(opts.fast){const lite=models.find(n=>/flash-lite-latest/.test(n))||'gemini-flash-lite-latest';models=[lite,...models.filter(n=>n!==lite)].slice(0,3)}const t0=Date.now(),CAP=opts.cap||40000;
   const left=()=>CAP-(Date.now()-t0);
   for(const model of models){
    for(let a=0;a<2;a++){
     if(left()<3000)break;
     // keep thinking short so replies come fast; drop it if this model doesn't accept it
     const b=JSON.parse(JSON.stringify(body));if(!aiNoThink[model])b.generationConfig.thinkingConfig={thinkingLevel:'minimal'};
-    try{const text=await aiCall(key,model,b,Math.min(20000,left()));if(model!==first)console.info('小美 used fallback model',model);return{text,model}}
-    catch(e){last=e;e.model=model;console.warn('小美',model,'try',a+1,e);
+    try{const text=await aiCall(key,model,b,Math.min(opts.fast?12000:20000,left()),opts.signal);if(model!==first)console.info('小美 used fallback model',model);return{text,model}}
+    catch(e){last=e;e.model=model;if(e.code==='cancelled')throw e;console.warn('小美',model,'try',a+1,e);
      if(e.code==='bad_request'&&/thinking/i.test(e.detail)&&!aiNoThink[model]){aiNoThink[model]=1;a--;continue}
      if(e.code==='bad_key'||e.code==='offline')throw e;
      if(e.code==='no_model'||e.code==='quota_day'){aiCooldown[model]=Date.now()+(e.code==='quota_day'?6*3600e3:3600e3);break}
@@ -750,33 +752,47 @@ function msgNode(m){const d=document.createElement('div');d.className='msg '+(m.
  a.append(b1,b2,b3);d.appendChild(a);return d}
 async function mountChat(box,o){
  const hist=o.hist||[];
- box.innerHTML=`<div class="chat" id="chatlog"></div><div id="chatnote"></div><div class="composer"><input class="txt" id="chatin" placeholder="Say anything: Chinese, pinyin or English…" autocomplete="off"><button class="btn" id="chatsend" aria-label="Send" style="padding:12px 16px">${icon('i-send')}</button></div>`;
- const log=box.querySelector('#chatlog'),inp=box.querySelector('#chatin'),btn=box.querySelector('#chatsend'),note=box.querySelector('#chatnote');
+ box.innerHTML=`<div class="chat" id="chatlog"></div><div id="chatnote"></div><div class="composer"><button class="btn ghost" id="chatretry" aria-label="Retry" title="Ask 小美 again" style="font-size:22px;font-weight:800" hidden>↻</button><input class="txt" id="chatin" placeholder="Say anything: Chinese, pinyin or English…" autocomplete="off"><button class="btn" id="chatsend" aria-label="Send" style="padding:12px 16px">${icon('i-send')}</button></div>`;
+ const log=box.querySelector('#chatlog'),inp=box.querySelector('#chatin'),btn=box.querySelector('#chatsend'),note=box.querySelector('#chatnote'),rbtn=box.querySelector('#chatretry');
+ const showRetry=()=>{rbtn.hidden=!hist.some(m=>m.r==='me')};showRetry();
  hist.forEach(m=>log.appendChild(msgNode(m)));
  const sm=await getSample();
  if(!sm){note.innerHTML='<div class="card"><p><b>小美 needs a free Gemini key.</b> Get one at aistudio.google.com/apikey and paste it in Progress → Settings → AI partner. Meanwhile, practise by reading the dialogue aloud.</p><a class="btn sky" href="#progress">Open settings</a></div>';inp.disabled=true;btn.disabled=true;return}
- let busy=false;
+ let busy=false,gen=0,wait=null,slow=null,ctl=null;
  const send=async(text,retry)=>{
-  if(busy)return;text=retry?'':(text??inp.value).trim();if(!retry&&!text&&hist.length)return;busy=true;btn.disabled=true;
+  if(busy&&!retry)return;
+  if(retry){
+   gen++;if(ctl)ctl.abort();if(wait)wait.remove();clearTimeout(slow);
+   // regenerate: drop 小美's last reply so she answers the learner's last message again
+   const last=hist[hist.length-1];
+   if(!busy&&last&&last.r==='ai'&&hist.some(m=>m.r==='me')){hist.pop();const ais=log.querySelectorAll('.msg.ai:not(.mute)');if(ais.length)ais[ais.length-1].remove()}
+   text='';
+  }else text=(text??inp.value).trim();
+  if(!retry&&!text&&hist.length)return;
+  const my=++gen;busy=true;btn.disabled=true;
   log.querySelectorAll('.aierr').forEach(n=>n.remove());
   if(text){const me={r:'me',t:text};const prev=hist[hist.length-1];
    if(prev&&prev.r==='me'&&prev.t===text){/* same failed message sent again: don't duplicate it */}
    else{hist.push(me);log.appendChild(msgNode(me))}
    inp.value='';o.onSend&&o.onSend()}
-  const wait=document.createElement('div');wait.className='msg ai mute';wait.textContent='小美 is typing…';log.appendChild(wait);wait.scrollIntoView({block:'end',behavior:'smooth'});
-  const slow=setTimeout(()=>{if(wait.isConnected&&!wait.classList.contains('aierr'))wait.textContent='小美 is thinking… Google is slow right now, still trying.'},10000);
+  showRetry();
+  wait=document.createElement('div');wait.className='msg ai mute';wait.textContent='小美 is typing…';log.appendChild(wait);wait.scrollIntoView({block:'end',behavior:'smooth'});
+  const w=wait;slow=setTimeout(()=>{if(w.isConnected&&!w.classList.contains('aierr'))w.textContent='小美 is thinking… Google is slow right now, still trying. Tap ↻ to ask again.'},10000);
   try{
    const h=hist.length?hist.slice(-20):[{r:'me',t:'(Start the conversation with a greeting and a first question.)'}];
-   const res=await sm(partnerPrompt(o.scenario,o.lesson,h),{modelTier:'default',cache:false});
+   ctl=new AbortController();
+   const res=await sm(partnerPrompt(o.scenario,o.lesson,h),{modelTier:'default',cache:false,signal:ctl.signal,fast:!!retry});
+   if(my!==gen)return;
    const r=parseAI(res.text);if(!r.zh)throw{code:'empty',detail:'reply had no Chinese text'};
-   const ai={r:'ai',...r,t:r.zh};hist.push(ai);wait.replaceWith(msgNode(ai));
+   const ai={r:'ai',...r,t:r.zh};hist.push(ai);w.replaceWith(msgNode(ai));
    if(o.persist)o.persist(hist);
-  }catch(e){console.warn('小美 error',e);wait.classList.add('aierr');wait.textContent=aiErrText(e);
-   if(e&&e.code!=='bad_key'&&e.code!=='no_model'){const rb=document.createElement('button');rb.className='btn ghost';rb.style.cssText='display:block;margin-top:8px;padding:6px 14px;font-size:14px';rb.textContent='Retry';rb.onclick=()=>send('',true);wait.appendChild(rb)}}
-  clearTimeout(slow);
+  }catch(e){if(my!==gen)return;console.warn('小美 error',e);w.classList.add('aierr');w.textContent=aiErrText(e);
+   if(e&&e.code!=='bad_key'&&e.code!=='no_model'){const rb=document.createElement('button');rb.className='btn ghost';rb.style.cssText='display:block;margin-top:8px;padding:6px 14px;font-size:14px';rb.textContent='↻ Retry';rb.onclick=()=>send('',true);w.appendChild(rb)}}
+  clearTimeout(slow);wait=null;
   log.lastElementChild?.scrollIntoView({block:'end',behavior:'smooth'});
-  busy=false;btn.disabled=false;inp.focus();
+  busy=false;btn.disabled=false;showRetry();inp.focus();
  };
+ rbtn.onclick=()=>send('',true);
  btn.onclick=()=>send();inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send()}};
  if(!hist.length){note.innerHTML='<button class="btn sky" id="chatstart">Start chatting</button>';note.querySelector('#chatstart').onclick=()=>{note.innerHTML='';send('')}}
 }
@@ -909,7 +925,7 @@ function viewProgress(m){
  <div class="row" style="margin-top:12px"><button class="btn ghost" data-say="你好！我是波波。我們一起學中文吧！">Test audio</button></div>
  </div><div class="spacer"></div>
  <div class="grid2"><div class="card"><h3>Account &amp; sync</h3>${!CFG.supabaseUrl?'<p class="small mute">Sync is not set up yet. Your progress is saved on this device.</p>':mode==='db'?`<p>Signed in as <b id="acct"></b>. Your progress syncs between your phone and laptop.</p><button class="btn ghost" id="so">Sign out</button>`:`<p class="small mute">Sign in with the same email on your phone and laptop to sync.</p><input class="txt" id="em" type="email" autocomplete="email" placeholder="Email"><div class="spacer" style="height:8px"></div><input class="txt" id="pw" type="password" autocomplete="current-password" placeholder="Password (6+ characters)"><div class="row" style="margin-top:10px"><button class="btn" id="si">Sign in</button><button class="btn ghost" id="su">Create account</button></div><p class="small" id="amsg"></p>`}</div>
- <div class="card"><h3>AI partner 小美</h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
+ <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v10</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
  <details><summary>Backup or move progress</summary><p class="small mute">Copy this text to keep a backup. Paste a backup and press Restore to load it.</p><textarea class="txt" id="bk" rows="4" style="font-size:13px"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkc">Copy backup</button><button class="btn coral" id="bkr">Restore</button></div></details>
  <details><summary>Start over</summary><p class="small">This erases all lessons, cards and tests.</p><button class="btn coral" id="reset">Erase my progress</button></details></div>
  <div class="spacer"></div><p class="small mute">Words and grammar follow 當代中文課程 1 (A Course in Contemporary Chinese 1), Lessons 1–15, at TOCFL A1 level. Dialogues are short practice versions set in the book's situations.</p>`;
@@ -933,7 +949,8 @@ fetch('lessons.json').then(r=>r.json()).then(d=>{
  LESSONS=d.lessons;LESSONS.forEach(l=>{l.words=[...l.v1,...l.v2];l.reading=l.d1});LESSONS.forEach(l=>l.words.forEach(w=>{const o={h:w[0],p:w[1],en:w[2],lesson:l.id};WORDS.push(o);WMAP[w[0]]=o}));
  const loc=lsLoad();if(loc)S=Object.assign(DEFAULT(),loc);migrate();
  render();initSync();
- if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{reg.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
+  let reloaded=false;const hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!reloaded){reloaded=true;location.reload()}})}
 }).catch(()=>{$('#main').innerHTML='<p>Could not load lessons. Please reload the page.</p>'});
 }
 </script>
