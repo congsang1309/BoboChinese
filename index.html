@@ -631,17 +631,73 @@ function viewCards(m){
 let sample=null,sampleTried=false;
 const KEYK='bobo-gemini-key',MODK='bobo-gemini-model';
 const getKey=()=>{try{return localStorage.getItem(KEYK)||''}catch(e){return ''}};
+const AI_BASE='https://generativelanguage.googleapis.com/v1beta/';
+const AI_FALLBACKS=['gemini-flash-latest','gemini-flash-lite-latest','gemini-2.5-flash','gemini-2.5-flash-lite'];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let aiModelList=null,aiCooldown={};
+async function aiModels(key,first){
+ // the user's model first, then fallbacks that exist for this key
+ let avail=aiModelList;
+ if(!avail){try{const r=await fetch(AI_BASE+'models?pageSize=200',{headers:{'x-goog-api-key':key}});if(r.ok){const j=await r.json();avail=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,''));aiModelList=avail}}catch(e){}}
+ let list=[first,...AI_FALLBACKS];
+ if(avail&&avail.length){const extra=avail.filter(n=>/flash/.test(n)&&!/(image|tts|audio|live|embed|vision|thinking-exp|robotics|computer)/.test(n)).sort((a,b)=>(/latest/.test(b)-/latest/.test(a))||(b>a?1:-1));
+  list=[first,...AI_FALLBACKS.filter(n=>avail.includes(n)),...extra]}
+ const now=Date.now();
+ return [...new Set(list.filter(Boolean))].filter((n,i)=>i===0||!(aiCooldown[n]>now));
+}
+function aiErr(code,detail,status){return{code,detail:detail||'',status:status||0}}
+async function aiCall(key,model,body){
+ let r;try{r=await fetch(AI_BASE+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})}catch(e){throw aiErr(navigator.onLine===false?'offline':'network','Could not reach Google ('+(e&&e.message||'network error')+')')}
+ let j=null;try{j=await r.json()}catch(e){}
+ const gmsg=(j&&j.error&&j.error.message)||'';
+ if(!r.ok){
+  const st=r.status;
+  if(st===429)throw aiErr(/per ?day|PerDay|daily/i.test(gmsg)?'quota_day':'rate_limited',gmsg,st);
+  if(st===401||st===403||(st===400&&/api key|API_KEY/i.test(gmsg)))throw aiErr('bad_key',gmsg,st);
+  if(st===404)throw aiErr('no_model',gmsg,st);
+  if(st===400)throw aiErr('bad_request',gmsg,st);
+  throw aiErr('server',gmsg||('HTTP '+st),st); // 500, 503 overloaded, 504 timeout
+ }
+ if(j&&j.promptFeedback&&j.promptFeedback.blockReason)throw aiErr('blocked','Google blocked the message ('+j.promptFeedback.blockReason+')');
+ const c=j&&j.candidates&&j.candidates[0];
+ const text=((c&&c.content&&c.content.parts)||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+ if(!text){const fr=(c&&c.finishReason)||'no answer';throw aiErr(/SAFETY|PROHIBITED|BLOCK|RECITATION|SPII/.test(fr)?'blocked':'empty','Gemini returned no text ('+fr+')')}
+ return text;
+}
 async function getSample(){const key=getKey();if(!key)return null;
  return async(prompt,opts={})=>{
-  const model=(localStorage.getItem(MODK)||'gemini-flash-latest');
-  const body={contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.8}};
+  const first=(localStorage.getItem(MODK)||'gemini-flash-latest').trim();
+  const body={contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.8,maxOutputTokens:2048},
+   safetySettings:['HARASSMENT','HATE_SPEECH','SEXUALLY_EXPLICIT','DANGEROUS_CONTENT'].map(c=>({category:'HARM_CATEGORY_'+c,threshold:'BLOCK_ONLY_HIGH'}))};
   if(/\(JSON\):\s*$/.test(prompt))body.generationConfig.responseMimeType='application/json';
-  let r;try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})}catch(e){throw{code:'offline'}}
-  if(r.status===429)throw{code:'rate_limited'};
-  if(r.status===400||r.status===403)throw{code:'bad_key'};
-  if(!r.ok)throw{code:'error'};
-  const j=await r.json();const text=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
-  if(!text)throw{code:'error'};return{text};
+  const models=await aiModels(key,first);let last=null;
+  for(const model of models){
+   for(let a=0;a<3;a++){
+    try{const text=await aiCall(key,model,body);if(model!==first)console.info('小美 used fallback model',model);return{text,model}}
+    catch(e){last=e;e.model=model;console.warn('小美',model,'try',a+1,e);
+     if(e.code==='bad_key'||e.code==='offline')throw e;
+     if(e.code==='no_model'||e.code==='quota_day'){aiCooldown[model]=Date.now()+(e.code==='quota_day'?6*3600e3:3600e3);break}
+     if(e.code==='rate_limited'){aiCooldown[model]=Date.now()+60e3;break} // try another model (separate quota)
+     if(e.code==='bad_request'&&a>0)break;
+     if(a<2)await sleep(800*Math.pow(2,a)+Math.random()*400);
+    }
+   }
+  }
+  throw last||aiErr('server','No model answered');
+ }}
+function aiErrText(e){
+ const d=e&&e.detail?` (Google says: ${String(e.detail).slice(0,180)})`:'';
+ switch(e&&e.code){
+  case 'rate_limited':return '小美 needs a short break: the free Gemini limit per minute was reached on every model. Wait about 1 minute, then tap Retry.'+d;
+  case 'quota_day':return '小美 used up today\'s free Gemini quota. It resets tomorrow (Pacific time).'+d;
+  case 'bad_key':return 'Your Gemini key is not accepted. Check it in Progress → Settings.'+d;
+  case 'offline':return 'You are offline. 小美 needs internet.';
+  case 'network':return 'Could not reach Google. Check your connection and tap Retry.'+d;
+  case 'blocked':return 'Gemini\'s safety filter blocked this reply. Try saying it a different way.'+d;
+  case 'empty':return 'Gemini sent an empty reply. Tap Retry.'+d;
+  case 'no_model':return 'The model name in Settings does not exist. Use gemini-flash-latest.'+d;
+  case 'server':return 'Google\'s Gemini servers are busy right now'+(e.status?` (error ${e.status})`:'')+'. I retried a few times. Tap Retry in a moment.'+d;
+  default:return 'Something went wrong'+(e&&e.code?` (${e.code})`:'')+'. Tap Retry.'+d;
  }}
 const CHAT={hist:[],scenario:null};
 function partnerPrompt(scn,lesson,hist){
@@ -663,7 +719,15 @@ Conversation so far:
 ${hist.map(m=>(m.r==='me'?'Learner: ':'小美: ')+m.t).join('\n')}
 小美 (JSON):`;
 }
-function parseAI(t){try{const m=t.match(/\{[\s\S]*\}/);const o=JSON.parse(m[0]);return{zh:String(o.zh||''),py:String(o.py||''),en:String(o.en||''),fix:String(o.fix||''),note:String(o.note||'')}}catch(e){return{zh:t.trim(),py:'',en:'',fix:'',note:''}}}
+function parseAI(t){
+ const clean=String(t||'').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'').trim();
+ const pick=o=>({zh:String(o.zh||o.reply||''),py:String(o.py||o.pinyin||''),en:String(o.en||o.english||''),fix:String(o.fix||''),note:String(o.note||'')});
+ try{const o=JSON.parse(clean);if(o&&typeof o==='object'&&(o.zh||o.reply))return pick(Array.isArray(o)?o[0]:o)}catch(e){}
+ try{const m=clean.match(/\{[\s\S]*\}/);if(m){const o=JSON.parse(m[0]);if(o.zh||o.reply)return pick(o)}}catch(e){}
+ // half-broken JSON: pull each field out by hand
+ const f=k=>{const m=clean.match(new RegExp('"'+k+'"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)'));if(!m)return '';try{return JSON.parse('"'+m[1]+'"')}catch(e){return m[1]}};
+ const zh=f('zh');if(zh)return{zh,py:f('py'),en:f('en'),fix:f('fix'),note:f('note')};
+ return{zh:clean.replace(/^[{\s]+|[}\s]+$/g,''),py:'',en:'',fix:'',note:''}}
 function msgNode(m){const d=document.createElement('div');d.className='msg '+(m.r==='me'?'me':'ai');
  if(m.r==='me'){const z=document.createElement('div');z.className='zh';z.textContent=m.t;d.appendChild(z);return d}
  const z=document.createElement('div');z.className='zh';z.textContent=m.zh;d.appendChild(z);
@@ -684,16 +748,22 @@ async function mountChat(box,o){
  const sm=await getSample();
  if(!sm){note.innerHTML='<div class="card"><p><b>小美 needs a free Gemini key.</b> Get one at aistudio.google.com/apikey and paste it in Progress → Settings → AI partner. Meanwhile, practise by reading the dialogue aloud.</p><a class="btn sky" href="#progress">Open settings</a></div>';inp.disabled=true;btn.disabled=true;return}
  let busy=false;
- const send=async(text)=>{
-  if(busy)return;text=(text??inp.value).trim();if(!text&&hist.length)return;busy=true;btn.disabled=true;
-  if(text){const me={r:'me',t:text};hist.push(me);log.appendChild(msgNode(me));inp.value='';o.onSend&&o.onSend()}
+ const send=async(text,retry)=>{
+  if(busy)return;text=retry?'':(text??inp.value).trim();if(!retry&&!text&&hist.length)return;busy=true;btn.disabled=true;
+  log.querySelectorAll('.aierr').forEach(n=>n.remove());
+  if(text){const me={r:'me',t:text};const prev=hist[hist.length-1];
+   if(prev&&prev.r==='me'&&prev.t===text){/* same failed message sent again: don't duplicate it */}
+   else{hist.push(me);log.appendChild(msgNode(me))}
+   inp.value='';o.onSend&&o.onSend()}
   const wait=document.createElement('div');wait.className='msg ai mute';wait.textContent='小美 is typing…';log.appendChild(wait);wait.scrollIntoView({block:'end',behavior:'smooth'});
   try{
-   const h=hist.length?hist.slice(-30):[{r:'me',t:'(Start the conversation with a greeting and a first question.)'}];
+   const h=hist.length?hist.slice(-20):[{r:'me',t:'(Start the conversation with a greeting and a first question.)'}];
    const res=await sm(partnerPrompt(o.scenario,o.lesson,h),{modelTier:'default',cache:false});
-   const r=parseAI(res.text);const ai={r:'ai',...r,t:r.zh};hist.push(ai);wait.replaceWith(msgNode(ai));
+   const r=parseAI(res.text);if(!r.zh)throw{code:'empty',detail:'reply had no Chinese text'};
+   const ai={r:'ai',...r,t:r.zh};hist.push(ai);wait.replaceWith(msgNode(ai));
    if(o.persist)o.persist(hist);
-  }catch(e){wait.textContent=e&&e.code==='rate_limited'?'小美 needs a short break (free limit). Try again in a minute.':e&&e.code==='bad_key'?'Your Gemini key or model is not working. Check it in Progress → Settings.':e&&e.code==='offline'?'You are offline. 小美 needs internet.':'Something went wrong. Try sending again.'}
+  }catch(e){console.warn('小美 error',e);wait.classList.add('aierr');wait.textContent=aiErrText(e);
+   if(e&&e.code!=='bad_key'&&e.code!=='no_model'){const rb=document.createElement('button');rb.className='btn ghost';rb.style.cssText='display:block;margin-top:8px;padding:6px 14px;font-size:14px';rb.textContent='Retry';rb.onclick=()=>send('',true);wait.appendChild(rb)}}
   log.lastElementChild?.scrollIntoView({block:'end',behavior:'smooth'});
   busy=false;btn.disabled=false;inp.focus();
  };
@@ -799,7 +869,7 @@ async function showResult(key,name,monthly,detail,fresh){
   try{const r=await sm(`You are a warm, expert Traditional Chinese teacher (Taiwan) writing a monthly evaluation for an adult learner (Master's student) at TOCFL A1 aiming for A2. Write in English, with key Chinese words in 繁體字 + pinyin. 180-260 words, plain text, no markdown symbols. Include: 1) overall level and progress, 2) patterns in the mistakes below, 3) three concrete study actions for next month, 4) one encouraging sentence in simple Chinese with pinyin.
 Score ${detail.pct}% (${detail.correct}/${detail.total}). Sections: ${Object.entries(detail.secs).map(([k,v])=>`${k} ${v.c}/${v.t}`).join(', ')}. Study days: ${ev.days}, minutes: ${ev.mins}, deck ${ev.deck} words, mastered ${ev.mast}.
 Mistakes:\n${wrong||'none'}`,{modelTier:'default'});
-   detail.ai=r.text.trim();await saveTest(key,detail);$('#aiev').innerHTML='<h3>小美\'s personal feedback</h3><p class="eval"></p>';$('#aiev .eval').textContent=detail.ai}catch(e){ab.disabled=false;ab.textContent='Try again';toast('Could not reach Claude right now')}};
+   detail.ai=r.text.trim();await saveTest(key,detail);$('#aiev').innerHTML='<h3>小美\'s personal feedback</h3><p class="eval"></p>';$('#aiev .eval').textContent=detail.ai}catch(e){ab.disabled=false;ab.textContent='Try again';toast(aiErrText(e))}};
  foot(`<span class="mute small">${fresh?'+'+detail.correct*3+' XP':''}</span><div class="row">${!monthly?`<button class="btn ghost" id="retake">Retake</button>`:`<button class="btn ghost" id="retake">Retake</button>`}<button class="btn" id="nx">Done</button></div>`);
  $('#nx').onclick=closeRun;
  $('#retake').onclick=()=>{delete S.tests[key];save();closeRun();setTimeout(()=>key[0]==='w'?openWeekTest(+key.slice(1)):openMonthTest(+key.slice(1)),50)};
@@ -841,7 +911,7 @@ function viewProgress(m){
  const si=$('#si');if(si){si.onclick=()=>go(false);$('#su').onclick=()=>go(true)}
  $('#gk').value=getKey();$('#gm').value=localStorage.getItem(MODK)||'gemini-flash-latest';
  $('#gs').onclick=()=>{try{localStorage.setItem(KEYK,$('#gk').value.trim());localStorage.setItem(MODK,$('#gm').value.trim()||'gemini-flash-latest')}catch(e){}$('#gmsg').textContent='Saved on this device.'};
- $('#gt').onclick=async()=>{$('#gs').click();const sm=await getSample();if(!sm){$('#gmsg').textContent='Paste a key first.';return}$('#gmsg').textContent='Asking 小美…';try{const r=await sm('Say hello to a beginner Chinese learner in one short sentence of Traditional Chinese, then the pinyin.');$('#gmsg').textContent='小美: '+r.text.trim()}catch(e){$('#gmsg').textContent=e.code==='bad_key'?'That key or model does not work. Check it and try again.':e.code==='rate_limited'?'Free limit reached, try again in a minute.':'Could not reach Gemini. Check your internet.'}};
+ $('#gt').onclick=async()=>{$('#gs').click();const sm=await getSample();if(!sm){$('#gmsg').textContent='Paste a key first.';return}$('#gmsg').textContent='Asking 小美…';try{const r=await sm('Say hello to a beginner Chinese learner in one short sentence of Traditional Chinese, then the pinyin.');$('#gmsg').textContent='小美: '+r.text.trim()+(r.model&&r.model!==($('#gm').value.trim()||'gemini-flash-latest')?' (via '+r.model+')':'')}catch(e){$('#gmsg').textContent=aiErrText(e)}};
  $('#srate').oninput=e=>{S.settings.rate=+e.target.value;$('#srv').textContent=e.target.value};$('#srate').onchange=save;
  $('#bkc').onclick=()=>{const t=JSON.stringify(S);$('#bk').value=t;navigator.clipboard?.writeText(t).then(()=>toast('Backup copied'),()=>toast('Select the text and copy it'))};
  $('#bkr').onclick=()=>{try{const o=JSON.parse($('#bk').value);if(!o||!o.done)throw 0;S=Object.assign(DEFAULT(),o);save();flush();toast('Progress restored');render()}catch(e){toast('That backup text is not valid')}};
