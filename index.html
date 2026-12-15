@@ -233,6 +233,24 @@ body.chatfocus #nav,body.chatfocus #run .rhead,body.chatfocus #run .rfoot{displa
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;z-index:80;max-width:90vw}
 .hide{display:none!important}
 details summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center}
+.rhero{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 8px}
+.rem{font-size:64px;line-height:1}.rarrow{font-size:28px;color:var(--mute);font-weight:900}
+.rgl{font-size:96px;font-weight:900;color:var(--grape);line-height:1.05}
+.rvar{display:flex;flex-direction:column;align-items:center;font-size:44px;color:var(--sky-d);font-weight:900;line-height:1.1}.rvar small{font-size:11px;color:var(--mute);font-weight:800}
+.rinfo p{margin:10px 0}
+.rw{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}.rw .em{font-size:30px;width:42px;text-align:center;flex:none}.rw .t{flex:1;min-width:0}.rw .why{font-size:14px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font:inherit;color:inherit}.chip small{color:var(--mute)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.rtile{position:relative;border:2px solid var(--line);border-radius:14px;background:var(--card);padding:6px 4px;text-align:center;color:inherit;font:inherit;min-height:88px;box-shadow:0 3px 0 var(--line)}
+.rtile b{display:block;font-size:30px;line-height:1.2}.rtile small{display:block;font-size:11px;color:var(--mute);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rtile.a1{border-color:color-mix(in srgb,var(--grape) 55%,var(--line))}.rtile.a1 b{color:var(--grape)}
+.rtile.got{background:var(--jade-bg);border-color:var(--jade)}.rtile.got b{color:var(--jade-d)}.rtile i{position:absolute;top:3px;right:7px;font-style:normal;font-weight:900;color:var(--jade-d)}
+.rdays{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.rday{border:2px dashed var(--line);border-radius:16px;padding:8px}.rday.cur{border-color:var(--sky);border-style:solid}.rday .rgrid{margin-top:6px}
+.rlinks{text-align:left;margin-top:14px}.rlinks .lbl{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--grape)}
+.rlink{border:2px solid var(--line);border-left:6px solid var(--jade);border-radius:14px;padding:10px 12px;margin-top:8px}.rlink.k-s{border-left-color:var(--sun)}.rlink.k-n{border-left-color:var(--coral)}
+.rlink p{margin:6px 0 0;font-size:15px}.rl-h{display:flex;gap:10px;align-items:center}.rl-r{font-size:32px;font-weight:900;color:var(--grape);flex:none}
+.rl-k{display:inline-block;font-size:11px;font-weight:900;padding:2px 8px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.rl-s{background:var(--sun-bg);border-radius:10px;padding:8px 10px}
 </style>
 </head>
 <body>
@@ -240,6 +258,7 @@ details summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;alig
  <nav id="nav" aria-label="Main">
   <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#bobo"/></svg>波波中文</div>
   <a href="#learn" data-r="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Learn</a>
+  <a href="#radicals" data-r="radicals"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><text x="12" y="17.2" text-anchor="middle" font-size="13" font-weight="900" fill="currentColor">部</text></svg>Radicals</a>
   <a href="#cards" data-r="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="14" height="15" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v13"/></svg>Cards</a>
   <a href="#partner" data-r="partner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>Partner</a>
   <a href="#tests" data-r="tests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Tests</a>
@@ -296,7 +315,7 @@ function toast(t){const d=document.createElement('div');d.className='toast';d.te
 /* ---------- data ---------- */
 let LESSONS=[], WORDS=[], WMAP={};
 const CV=2;function migrate(){if(S.cv!==CV){S.done={};S.srs={};S.tests={};S.off={};S.start=dayNum();S.cv=CV}}
-const DEFAULT=()=>({cv:2,v:1,start:dayNum(),done:{},xp:0,days:{},off:{},tests:{},srs:{},settings:{py:true,en:true,rate:0.9},updated:0});
+const DEFAULT=()=>({cv:2,v:1,start:dayNum(),done:{},xp:0,days:{},off:{},tests:{},srs:{},rad:{},settings:{py:true,en:true,rate:0.9},updated:0});
 let S=DEFAULT();
 let mode='local', db=null, uid=null, ready=false, saving=false, dirty=false, saveTimer=null;
 
@@ -422,7 +441,7 @@ function lapse(h){if(S.srs[h]){S.srs[h].d=today();S.srs[h].l++;S.srs[h].r=0;S.sr
 const dueCards=()=>Object.keys(S.srs).filter(h=>S.srs[h].d<=today()&&WMAP[h]).sort((a,b)=>S.srs[a].d-S.srs[b].d);
 
 /* ---------- router & top ---------- */
-const ROUTES=['learn','cards','partner','tests','progress'];
+const ROUTES=['learn','radicals','cards','partner','tests','progress'];
 function route(){const r=(location.hash||'#learn').slice(1);return ROUTES.includes(r)?r:'learn'}
 window.addEventListener('hashchange',render);
 function topbar(){const m=Math.round((S.days[today()]||{}).m||0);return `<div class="topbar" id="top"><span class="pill fire" title="Day streak">${icon('i-fire')}${streak()}</span><span class="pill xp" title="XP">${icon('i-star')}${S.xp} XP</span><span class="pill min" title="Minutes studied today">${icon('i-clock')}${m}/90 min</span><span class="pill" title="Cards due">${dueCards().length} cards due</span></div>`}
@@ -433,7 +452,7 @@ function render(){
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===r));
  const m=$('#main');
  if(r!=='partner')stopClock();
- ({learn:viewLearn,cards:viewCards,partner:viewPartner,tests:viewTests,progress:viewProgress})[r](m);
+ ({learn:viewLearn,radicals:viewRadicals,cards:viewCards,partner:viewPartner,tests:viewTests,progress:viewProgress})[r](m);
  if(!document.querySelector('.chatwrap.focus'))document.body.classList.remove('chatfocus');
 }
 
@@ -474,6 +493,8 @@ document.addEventListener('click',e=>{
  else if(a==='wtest')openWeekTest(+b.dataset.u);
  else if(a==='mtest')openMonthTest(+b.dataset.n);
  else if(a==='locked')toast('Finish the earlier lessons first');
+ else if(a==='rad')openRad(+b.dataset.n);
+ else if(a==='radquiz')radPractice();
 });
 
 /* ---------- RUNNER (full-screen flows) ---------- */
@@ -533,9 +554,9 @@ function qListenSentence(ex,pool){const ds=shuffle(pool.filter(x=>x[2]!==ex[2]))
 function qReading(l,rq,first,r){r=r||l.d1;return{k:'mc',tag:first?'Reading':'',title:`${rq.q}  ${rq.en}`,promptHtml:`<div class="card" style="font-size:18px">${r.lines.map(x=>`<div class="zh"><b>${esc(x[0])}：</b>${esc(x[1])}</div>`).join('')}</div>`,prompt:' ',opts:rq.o.map(t=>({t})),a:rq.a,why:rq.why,sec:'Reading',lesson:l.id}}
 
 /* ---------- LESSON FLOW ---------- */
-const STEPS=[['review','Review',10],['words1','Vocabulary I',15],['read1','Dialogue I',10],['grammar','Grammar',20],['words2','Vocabulary II',10],['read2','Dialogue II',10],['partner','Talk with 小美',10],['quiz','Quiz',5]];
-function resumeOf(id){const r=(S.resume||{})[id];return r&&r.step>0&&r.step<STEPS.length?r:null}
-function setResume(ctx){S.resume=S.resume||{};S.resume[ctx.l.id]={step:ctx.step,score:ctx.score,total:ctx.total,earned:ctx.earned,quiz:ctx.quiz??null,at:Date.now()};save()}
+const STEPS=[['review','Review',10],['radicals','Radicals',10],['words1','Vocabulary I',15],['read1','Dialogue I',10],['grammar','Grammar',15],['words2','Vocabulary II',10],['read2','Dialogue II',10],['partner','Talk with 小美',10],['quiz','Quiz',5]];
+function resumeOf(id){const r=(S.resume||{})[id];if(r&&!r.rv){r.rv=1;if(r.step>=1)r.step++}return r&&r.step>0&&r.step<STEPS.length?r:null}
+function setResume(ctx){S.resume=S.resume||{};S.resume[ctx.l.id]={rv:1,step:ctx.step,score:ctx.score,total:ctx.total,earned:ctx.earned,quiz:ctx.quiz??null,at:Date.now()};save()}
 function clearResume(id){if(S.resume&&S.resume[id]){delete S.resume[id];save()}}
 function startLesson(id){
  const l=LESSONS.find(x=>x.id===id);if(!l)return;
@@ -546,13 +567,13 @@ function startLesson(id){
   if(ctx.step>=STEPS.length)return finishLesson(ctx);
   setResume(ctx);
   const [k,name,min]=STEPS[ctx.step];setBar(ctx.step/STEPS.length);$('#rlabel').textContent=`${name} · ${min} min`;
-  ({review:stepReview,words1:(c,n)=>stepWords(c,n,c.l.v1,'Vocabulary I'),words2:(c,n)=>stepWords(c,n,c.l.v2,'Vocabulary II'),read1:(c,n)=>stepReading(c,n,c.l.d1,'Dialogue I'),read2:(c,n)=>stepReading(c,n,c.l.d2,'Dialogue II'),grammar:stepGrammar,partner:stepPartner,quiz:stepQuiz})[k](ctx,()=>{ctx.step++;setResume(ctx);go()});
+  ({review:stepReview,radicals:stepRadicals,words1:(c,n)=>stepWords(c,n,c.l.v1,'Vocabulary I'),words2:(c,n)=>stepWords(c,n,c.l.v2,'Vocabulary II'),read1:(c,n)=>stepReading(c,n,c.l.d1,'Dialogue I'),read2:(c,n)=>stepReading(c,n,c.l.d2,'Dialogue II'),grammar:stepGrammar,partner:stepPartner,quiz:stepQuiz})[k](ctx,()=>{ctx.step++;setResume(ctx);go()});
  };
  const resume=()=>{Object.assign(ctx,{step:saved.step,score:saved.score||0,total:saved.total||0,earned:saved.earned||0});if(saved.quiz!=null)ctx.quiz=saved.quiz;go()};
  // intro
  $('#rbody').innerHTML=`<div class="celebrate"><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg><span class="step-tag">Lesson ${l.id} · ${esc(l.topic)}</span><h1>${esc(l.title)}</h1><p class="zh" style="font-size:26px">${esc(l.zh)}</p><div class="card" style="text-align:left;max-width:460px;margin:16px auto">${STEPS.map(s=>`<div class="row" style="justify-content:space-between;padding:4px 0"><b>${s[1]}</b><span class="mute">${s[2]} min</span></div>`).join('')}</div></div>`;
  if(saved){setBar(saved.step/STEPS.length);foot(`<button class="btn ghost" id="restart">Start over</button><button class="btn" id="go">Continue: ${esc(STEPS[saved.step][1])}</button>`);$('#go').onclick=resume;$('#restart').onclick=()=>{clearResume(id);go()};$('#rbody').insertAdjacentHTML('beforeend',`<p class="center"><b>You stopped at part ${saved.step+1} of ${STEPS.length}: ${esc(STEPS[saved.step][1])}.</b><br><span class="mute">Tap Continue to pick up where you left off.</span></p>`);return}
- setBar(0);foot(`<span class="mute">About 90 minutes. Take a break between parts if you like.</span><button class="btn" id="go">Let's go</button>`);$('#go').onclick=go;
+ setBar(0);foot(`<span class="mute">About ${STEPS.reduce((a,s)=>a+s[2],0)} minutes. Take a break between parts if you like.</span><button class="btn" id="go">Let's go</button>`);$('#go').onclick=go;
 }
 function intro(tag,title,html,btn,next){$('#rbody').innerHTML=`<span class="step-tag">${esc(tag)}</span><h2>${esc(title)}</h2>${html}`;foot(`<span></span><button class="btn" id="nx">${btn}</button>`);$('#nx').onclick=next}
 function runQuestions(qs,ctx,next,opts={}){
@@ -581,7 +602,7 @@ function stepWords(ctx,next,list,tag){
    const qs=shuffle(ws.flatMap(w=>[[qMeaning,qReverse,qListen,qPinyin][Math.floor(Math.random()*4)](w,pool)]));
    intro(tag,'Practice time','<p>Now let\'s check the new words. Wrong answers come back at the end.</p>','Start',()=>runQuestions(qs,ctx,next));return}
   const w=ws[i];
-  $('#rbody').innerHTML=`<span class="step-tag">${tag} · word ${i+1} of ${ws.length}</span><div class="card wordcard"><div class="bigzh">${esc(w.h)}</div><div class="py">${esc(w.p)}</div><div class="en">${esc(w.en)}</div><div class="spacer"></div>${sbtn(w.h,1)}${w.ex?`<div class="wex">${sbtn(w.ex[0])}<div class="t"><div class="lbl">Example</div><div class="zh">${esc(w.ex[0])}</div><div class="py">${esc(w.ex[1])}</div><div class="en">${esc(w.ex[2])}</div></div></div>`:''}</div><p class="mute center small">Listen to the word and the example, and repeat both out loud 3 times. Then write the character once on paper.</p>`;
+  $('#rbody').innerHTML=`<span class="step-tag">${tag} · word ${i+1} of ${ws.length}</span><div class="card wordcard"><div class="bigzh">${esc(w.h)}</div><div class="py">${esc(w.p)}</div><div class="en">${esc(w.en)}</div><div class="spacer"></div>${sbtn(w.h,1)}${w.ex?`<div class="wex">${sbtn(w.ex[0])}<div class="t"><div class="lbl">Example</div><div class="zh">${esc(w.ex[0])}</div><div class="py">${esc(w.ex[1])}</div><div class="en">${esc(w.ex[2])}</div></div></div>`:''}${radLinks(w.h,ctx.l.id)}</div><p class="mute center small">Listen to the word and the example, and repeat both out loud 3 times. Then write the character once on paper.</p>`;
   foot(`<button class="btn ghost" id="pv" ${i?'':'disabled'}>Back</button><button class="btn" id="nx">${i===ws.length-1?'Practice':'Next'}</button>`);
   $('#pv').onclick=()=>{i--;show()};$('#nx').onclick=()=>{i++;show()};
   say(w.h);
@@ -617,7 +638,7 @@ function stepQuiz(ctx,next){
  const sents=[...l.grammar.flatMap(g=>g.ex),...ws.filter(w=>w.ex).map(w=>w.ex)];const allS=LESSONS.flatMap(x=>[...x.grammar.flatMap(g=>g.ex),...Object.values(x.wx||{})]);
  const rq=[...l.d1.qs.map(q=>[q,l.d1]),...l.d2.qs.map(q=>[q,l.d2])];
  const old=WORDS.filter(x=>x.lesson<l.id);
- const qs=[...pick(ws,8).map((w,i)=>types[i]&&types[i](w,pool)||qMeaning(w,pool)),...pick(gq,6).map(q=>qGrammar(q,l)),...pick(sents,2).map(x=>qListenSentence(x,allS)),...pick(rq,2).map(([q,r])=>qReading(l,q,false,r)),...pick(old,3).map((w,i)=>(i===1&&qCloze(w,pool))||qMeaning(w,pool))];
+ const qs=[...pick(ws,8).map((w,i)=>types[i]&&types[i](w,pool)||qMeaning(w,pool)),...pick(gq,6).map(q=>qGrammar(q,l)),...pick(sents,2).map(x=>qListenSentence(x,allS)),...pick(rq,2).map(([q,r])=>qReading(l,q,false,r)),...pick(old,3).map((w,i)=>(i===1&&qCloze(w,pool))||qMeaning(w,pool)),...pick((l.rads||[]).map(RAD).filter(Boolean).flatMap(radQs),2)];
  const before=ctx.score,bt=ctx.total;
  intro('Lesson quiz',`${qs.length} questions`,'<p>A mix of everything from today: words, grammar, listening and the dialogues, plus a little review of older words.</p>','Start quiz',()=>runQuestions(qs.map(q=>Object.assign(q,{tag:'Lesson quiz'})),ctx,()=>{ctx.quiz=Math.round((ctx.score-before)/Math.max(1,ctx.total-bt)*100);next()},{retry:false}));
 }
@@ -628,6 +649,72 @@ function finishLesson(ctx){
  markStudy();save();flush();
  $('#rbody').innerHTML=`<div class="celebrate"><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg><h1>Lesson complete!</h1><p class="zh" style="font-size:22px">太棒了！</p><div class="stats" style="max-width:520px;margin:16px auto"><div class="card stat y"><b>+${xp}</b>XP</div><div class="card stat j"><b>${ctx.quiz??'–'}%</b>Quiz</div><div class="card stat s"><b>${streak()}</b>Day streak</div></div><p class="mute">${ctx.l.words.length} new words added to your flashcards. They come back tomorrow.</p></div>`;
  foot(`<span></span><button class="btn" id="nx">Continue</button>`);$('#nx').onclick=closeRun;
+}
+
+/* ---------- RADICALS (部首) ---------- */
+let RADS=[],RMAP={},RLINKS={};
+const RAD=n=>RADS[n-1];
+const radGlyphs=R=>R.v?`${R.r}　${R.v.replace(/\(.*\)/,'')}`:R.r;
+const radsUpTo=id=>new Set(LESSONS.filter(l=>l.id<=id).flatMap(l=>l.rads||[]));
+const TAUGHT=()=>RADS.filter(R=>R.full);
+function radKnownWords(n,maxLesson){return WORDS.filter(w=>w.lesson<=maxLesson&&[...w.h].some(c=>RMAP[c]===n))}
+const RKIND={y:'Clear link',s:'Some link',n:'No real link'};
+function radLinks(word,id){
+ const set=radsUpTo(id),seen=new Set();let out='';
+ for(const c of word){const n=RMAP[c];if(!n||!set.has(n)||seen.has(c))continue;seen.add(c);const L=RLINKS[c],R=RAD(n);
+  out+=`<div class="rlink k-${L?L[0]:'s'}"><div class="rl-h"><span class="rl-r han">${esc(R.r)}</span><div><b class="han">${esc(c)}</b> has the radical <b class="han">${esc(radGlyphs(R))}</b> “${esc(R.en)}”${L?` <span class="rl-k">${RKIND[L[0]]}</span>`:''}</div></div>${L?`<p>${esc(L[1])}</p><p class="rl-s">💡 <b>Memory story:</b> ${esc(L[2])}</p>`:''}</div>`}
+ return out?`<div class="rlinks"><div class="lbl">Radical link</div>${out}</div>`:'';
+}
+function radHero(R){return `<div class="rhero">${R.em?`<div class="rem" aria-hidden="true">${R.em}</div><div class="rarrow" aria-hidden="true">→</div>`:''}<div class="rgl han">${esc(R.r)}</div>${R.v?`<div class="rvar"><small>also</small><span class="han">${esc(R.v.replace(/\(.*\)/,''))}</span><small>${esc((R.v.match(/\((.*)\)/)||[])[1]||'')}</small></div>`:''}</div>
+ <div class="center"><span class="py" style="font-size:22px">${esc(R.p)}</span> ${sbtn(R.r)}<div class="en" style="font-size:20px;font-weight:900">${esc(R.en)}</div><div class="mute small">Radical ${R.n} of 214 · ${R.s} strokes${R.name?` · <span class="zh">${esc(R.name)}</span>`:''}${R.day?` · Day ${R.day}`:''}</div></div>`}
+function radInfo(R){return R.full?`<div class="rinfo"><p><b>🖼️ The picture:</b> ${esc(R.pic)}</p><p><b>✍️ Inside characters:</b> ${esc(R.form)}</p><p class="rl-s"><b>🧠 Remember:</b> ${esc(R.tip)}</p></div>`:''}
+function radWords(R){return (R.g||[]).map(g=>`<h3 style="margin:14px 0 4px">${esc(g.t)}</h3>${g.w.map(w=>`<div class="rw"><span class="em" aria-hidden="true">${w[3]}</span><div class="t"><span class="zh" style="font-size:22px">${esc(w[0])}</span> <span class="py">${esc(w[1])}</span> <span class="mute">${esc(w[2])}</span><div class="why">${esc(w[4])}</div></div>${sbtn(w[0])}</div>`).join('')}`).join('')}
+function radKnownHtml(R,maxLesson){const ks=radKnownWords(R.n,maxLesson);return ks.length?`<h3 style="margin:16px 0 6px">Words you already know with ${esc(R.r)}</h3><div class="chips">${ks.slice(0,24).map(w=>`<button class="chip" data-say="${esc(w.h)}"><span class="zh">${esc(w.h)}</span> <small>${esc(w.en)}</small></button>`).join('')}</div>`:''}
+// quiz questions
+function radOthers(R,n=3,avoid=new Set()){return shuffle(TAUGHT().filter(x=>x.n!==R.n&&!avoid.has(x.n)&&x.en!==R.en)).slice(0,n)}
+function qRadMeaning(R){return{k:'mc',title:'What does this radical mean?',prompt:radGlyphs(R),say:R.r,opts:[{t:R.en},...radOthers(R).map(x=>({t:x.en}))],a:0,why:`${radGlyphs(R)} (${R.p}) = ${R.en}`,sec:'Radicals'}}
+function qRadPic(R){return{k:'mc',title:'Which radical matches this picture?',prompt:' ',promptHtml:`<span style="font-size:64px">${R.em}</span>`,opts:[{t:radGlyphs(R),han:1},...radOthers(R).map(x=>({t:radGlyphs(x),han:1}))],a:0,why:`${R.em} = ${radGlyphs(R)} ${R.en}`,sec:'Radicals'}}
+function qRadInWord(R){const w=pick(R.g.flatMap(g=>g.w),1)[0];const inW=new Set([...w[0]].map(c=>RMAP[c]));
+ return{k:'mc',title:`Which radical is in ${w[0]} (${w[2]})?`,prompt:w[0],say:w[0],sub:w[1],opts:[{t:radGlyphs(R),han:1},...radOthers(R,3,inW).map(x=>({t:radGlyphs(x),han:1}))],a:0,why:`${w[0]}: ${w[4]}`,sec:'Radicals'}}
+function qRadWhichWord(R){const w=pick(R.g.flatMap(g=>g.w),1)[0];const ds=shuffle(TAUGHT().filter(x=>x.n!==R.n).flatMap(x=>x.g.flatMap(g=>g.w)).filter(x=>![...x[0]].some(c=>RMAP[c]===R.n)&&x[0]!==w[0])).slice(0,3);
+ return{k:'mc',title:`Which word has the radical ${radGlyphs(R)} “${R.en}”?`,opts:[{t:w[0],s:w[2],han:1},...ds.map(d=>({t:d[0],s:d[2],han:1}))],a:0,why:`${w[0]} (${w[1]}): ${w[4]}`,sec:'Radicals'}}
+const radQs=R=>[qRadMeaning(R),qRadPic(R),qRadInWord(R),qRadWhichWord(R)];
+function markRads(ns){S.rad=S.rad||{};ns.forEach(n=>{if(!S.rad[n])S.rad[n]=today()});save()}
+function stepRadicals(ctx,next){
+ const rs=(ctx.l.rads||[]).map(RAD).filter(Boolean);if(!rs.length)return next();
+ const pages=rs.flatMap((R,i)=>[[R,i,'pic'],[R,i,'words']]);let p=0;
+ const show=()=>{
+  if(p>=pages.length){const qs=shuffle(rs.flatMap(R=>shuffle(radQs(R)).slice(0,3))).map(q=>Object.assign(q,{tag:'Radical quiz'}));
+   intro('Radicals','Practice time',`<p>Quick check of today's 3 radicals: ${rs.map(R=>`<b class="han">${esc(R.r)}</b> ${esc(R.en)}`).join(', ')}. Wrong answers come back at the end.</p>`,'Start',()=>runQuestions(qs,ctx,()=>{markRads(rs.map(R=>R.n));next()}));return}
+  const [R,i,kind]=pages[p];
+  $('#rbody').innerHTML=`<span class="step-tag">Radical ${i+1} of ${rs.length}${kind==='words'?' · 10 words':''}</span>`+(kind==='pic'?`<div class="card">${radHero(R)}</div>${radInfo(R)}`:`<h2><span class="han" style="color:var(--grape)">${esc(radGlyphs(R))}</span> ${esc(R.en)}: words that use it</h2><p class="mute small">Listen to each word. Notice where ${esc(R.r)} sits and how it connects to the meaning.</p>${radWords(R)}${radKnownHtml(R,ctx.l.id-1)}`);
+  $('#rbody').scrollTop=0;
+  foot(`<button class="btn ghost" id="pv" ${p?'':'disabled'}>Back</button><button class="btn" id="nx">${p===pages.length-1?'Practice':'Next'}</button>`);
+  $('#pv').onclick=()=>{p--;show()};$('#nx').onclick=()=>{p++;show()};
+  if(kind==='pic')say(R.r);
+ };
+ intro('Radicals · 部首','Today\'s 3 radicals',`<p>A radical is the "meaning part" of a character. Learn it once and you can guess the topic of many new characters.</p><div class="row" style="justify-content:center;gap:14px;margin:14px 0">${rs.map(R=>`<div class="card center" style="min-width:90px"><div style="font-size:34px">${R.em}</div><div class="han" style="font-size:40px;font-weight:900">${esc(R.r)}</div><div class="small mute">${esc(R.en)}</div></div>`).join('')}</div><p class="mute small">For each radical: where the picture comes from, then 10 words that use it. In today's new words you will also see how each word connects to the radicals you know.</p>`,'Start',show);
+}
+function openRad(n){const R=RAD(n);if(!R)return;const nl=nextLesson();const maxL=nl?nl.id-1:LESSONS.length;
+ openRun(`Radical ${R.r}`);setBar(0);
+ $('#rbody').innerHTML=`<div class="card">${radHero(R)}</div>${radInfo(R)}${R.full?`<h2 style="margin-top:18px">10 words with ${esc(R.r)}</h2>${radWords(R)}`:`<div class="card" style="margin-top:14px"><p>This radical is not part of the A1 lessons. It will come in a later book. ${R.v?`Inside characters it is often written <b class="han">${esc(R.v.replace(/\(.*\)/,''))}</b>.`:''}</p></div>`}${radKnownHtml(R,maxL)||'<p class="mute small" style="margin-top:14px">None of your lesson words use this radical yet.</p>'}`;
+ foot(`<span class="mute small">${S.rad&&S.rad[n]?'✓ Learned':R.day?`Taught on Day ${R.day}`:''}</span><button class="btn" id="nx">Close</button>`);$('#nx').onclick=closeRun;
+}
+function radPractice(){const got=Object.keys(S.rad||{}).map(Number).map(RAD).filter(R=>R&&R.full);if(got.length<2)return toast('Learn a few radicals in your lessons first');
+ const ctx={score:0,total:0,earned:0};openRun('Radical practice');RUN.confirmClose=false;
+ const qs=shuffle(pick(got,Math.min(10,got.length)).flatMap(R=>shuffle(radQs(R)).slice(0,2))).slice(0,15).map(q=>Object.assign(q,{tag:'Radical practice'}));
+ runQuestions(qs,ctx,()=>{setBar(1);const xp=ctx.score;S.xp+=xp;save();$('#rbody').innerHTML=`<div class="celebrate"><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg><h1>${ctx.score}/${ctx.total} correct</h1><p class="zh" style="font-size:22px">部首真厲害！</p><p class="mute">+${xp} XP</p></div>`;foot(`<span></span><button class="btn" id="nx">Done</button>`);$('#nx').onclick=closeRun},{bar:setBar});
+}
+function viewRadicals(m){
+ const got=S.rad||{},nGot=Object.keys(got).length,nl=nextLesson(),cur=nl?nl.id:LESSONS.length+1;
+ const tile=R=>`<button class="rtile${R.full?' a1':''}${got[R.n]?' got':''}" data-act="rad" data-n="${R.n}" aria-label="Radical ${R.n} ${esc(R.en)}"><b class="han">${esc(R.r)}</b><small>${esc(R.p)}</small><small>${esc(R.en)}</small>${got[R.n]?'<i>✓</i>':''}</button>`;
+ const days=LESSONS.map(l=>`<div class="rday${l.id===cur?' cur':''}"><div class="small"><b>Day ${l.id}</b> <span class="mute">${esc(l.title)}</span></div><div class="rgrid">${(l.rads||[]).map(n=>tile(RAD(n))).join('')}</div></div>`).join('');
+ let all='';const byS={};RADS.forEach(R=>(byS[R.s]=byS[R.s]||[]).push(R));
+ Object.keys(byS).sort((a,b)=>a-b).forEach(s=>{all+=`<h3 style="margin:14px 0 6px">${s} stroke${s>1?'s':''}</h3><div class="rgrid">${byS[s].map(tile).join('')}</div>`});
+ m.innerHTML=topbar()+`<h1>Radicals <span class="zh">部首</span></h1><p class="mute">Every Chinese character is filed under one of 214 radicals. The radical often shows the meaning: 氵 water, 口 mouth, 心 heart. You learn 3 new radicals in each lesson (45 in A1).</p>
+ <div class="stats"><div class="card stat g"><b>${nGot}/214</b>Radicals learned</div><div class="card stat j"><b>${TAUGHT().filter(R=>got[R.n]).length}/${TAUGHT().length}</b>A1 radicals</div></div>
+ <div class="row" style="margin:12px 0"><button class="btn" data-act="radquiz" ${nGot<2?'disabled':''}>Practise my radicals</button></div>
+ <h2>A1 radicals by lesson</h2><div class="rdays">${days}</div><h2 style="margin-top:22px">All 214 radicals</h2><p class="mute small">Purple = taught in A1. Green = learned. Tap any radical to see it.</p>${all}`;
 }
 
 /* ---------- FLASHCARDS ---------- */
@@ -970,7 +1057,7 @@ function viewProgress(m){
  <div class="row" style="margin-top:12px"><button class="btn ghost" data-say="你好！我是波波。我們一起學中文吧！">Test audio</button></div>
  </div><div class="spacer"></div>
  <div class="grid2"><div class="card"><h3>Account &amp; sync</h3>${!CFG.supabaseUrl?'<p class="small mute">Sync is not set up yet. Your progress is saved on this device.</p>':mode==='db'?`<p>Signed in as <b id="acct"></b>. Your progress syncs between your phone and laptop.</p><button class="btn ghost" id="so">Sign out</button>`:`<p class="small mute">Sign in with the same email on your phone and laptop to sync.</p><input class="txt" id="em" type="email" autocomplete="email" placeholder="Email"><div class="spacer" style="height:8px"></div><input class="txt" id="pw" type="password" autocomplete="current-password" placeholder="Password (6+ characters)"><div class="row" style="margin-top:10px"><button class="btn" id="si">Sign in</button><button class="btn ghost" id="su">Create account</button></div><p class="small" id="amsg"></p>`}</div>
- <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v11</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
+ <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v12</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
  <details><summary>Backup or move progress</summary><p class="small mute">Copy this text to keep a backup. Paste a backup and press Restore to load it.</p><textarea class="txt" id="bk" rows="4" style="font-size:13px"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkc">Copy backup</button><button class="btn coral" id="bkr">Restore</button></div></details>
  <details><summary>Start over</summary><p class="small">This erases all lessons, cards and tests.</p><button class="btn coral" id="reset">Erase my progress</button></details></div>
  <div class="spacer"></div><p class="small mute">Words and grammar follow 當代中文課程 1 (A Course in Contemporary Chinese 1), Lessons 1–15, at TOCFL A1 level. Dialogues are short practice versions set in the book's situations.</p>`;
@@ -991,7 +1078,7 @@ function viewProgress(m){
 
 /* ---------- boot ---------- */
 fetch('lessons.json').then(r=>r.json()).then(d=>{
- LESSONS=d.lessons;LESSONS.forEach(l=>{l.words=[...l.v1,...l.v2];l.reading=l.d1});LESSONS.forEach(l=>l.words.forEach(w=>{const o={h:w[0],p:w[1],en:w[2],lesson:l.id,ex:(l.wx||{})[w[0]]||null};WORDS.push(o);WMAP[w[0]]=o}));
+ LESSONS=d.lessons;RADS=d.radicals||[];RMAP=d.rmap||{};RLINKS=d.links||{};LESSONS.forEach(l=>{l.words=[...l.v1,...l.v2];l.reading=l.d1});LESSONS.forEach(l=>l.words.forEach(w=>{const o={h:w[0],p:w[1],en:w[2],lesson:l.id,ex:(l.wx||{})[w[0]]||null};WORDS.push(o);WMAP[w[0]]=o}));
  const loc=lsLoad();if(loc)S=Object.assign(DEFAULT(),loc);migrate();
  render();initSync();
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{reg.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
