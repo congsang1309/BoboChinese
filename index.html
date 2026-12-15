@@ -634,20 +634,21 @@ const getKey=()=>{try{return localStorage.getItem(KEYK)||''}catch(e){return ''}}
 const AI_BASE='https://generativelanguage.googleapis.com/v1beta/';
 const AI_FALLBACKS=['gemini-flash-latest','gemini-flash-lite-latest','gemini-2.5-flash','gemini-2.5-flash-lite'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let aiModelList=null,aiCooldown={};
+let aiModelList=null,aiCooldown={},aiNoThink={};
+function fetchT(url,opt,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,{...opt,signal:c.signal}).finally(()=>clearTimeout(t))}
 async function aiModels(key,first){
  // the user's model first, then fallbacks that exist for this key
  let avail=aiModelList;
- if(!avail){try{const r=await fetch(AI_BASE+'models?pageSize=200',{headers:{'x-goog-api-key':key}});if(r.ok){const j=await r.json();avail=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,''));aiModelList=avail}}catch(e){}}
+ if(!avail){try{const r=await fetchT(AI_BASE+'models?pageSize=200',{headers:{'x-goog-api-key':key}},5000);if(r.ok){const j=await r.json();avail=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,''));aiModelList=avail}}catch(e){}}
  let list=[first,...AI_FALLBACKS];
  if(avail&&avail.length){const extra=avail.filter(n=>/flash/.test(n)&&!/(image|tts|audio|live|embed|vision|thinking-exp|robotics|computer)/.test(n)).sort((a,b)=>(/latest/.test(b)-/latest/.test(a))||(b>a?1:-1));
   list=[first,...AI_FALLBACKS.filter(n=>avail.includes(n)),...extra]}
  const now=Date.now();
- return [...new Set(list.filter(Boolean))].filter((n,i)=>i===0||!(aiCooldown[n]>now));
+ return [...new Set(list.filter(Boolean))].filter((n,i)=>i===0||!(aiCooldown[n]>now)).slice(0,3);
 }
 function aiErr(code,detail,status){return{code,detail:detail||'',status:status||0}}
-async function aiCall(key,model,body){
- let r;try{r=await fetch(AI_BASE+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})}catch(e){throw aiErr(navigator.onLine===false?'offline':'network','Could not reach Google ('+(e&&e.message||'network error')+')')}
+async function aiCall(key,model,body,ms){
+ let r;try{r=await fetchT(AI_BASE+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)},ms)}catch(e){if(e&&e.name==='AbortError')throw aiErr('timeout','No answer from '+model+' after '+Math.round(ms/1000)+'s');throw aiErr(navigator.onLine===false?'offline':'network','Could not reach Google ('+(e&&e.message||'network error')+')')}
  let j=null;try{j=await r.json()}catch(e){}
  const gmsg=(j&&j.error&&j.error.message)||'';
  if(!r.ok){
@@ -667,21 +668,27 @@ async function aiCall(key,model,body){
 async function getSample(){const key=getKey();if(!key)return null;
  return async(prompt,opts={})=>{
   const first=(localStorage.getItem(MODK)||'gemini-flash-latest').trim();
-  const body={contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.8,maxOutputTokens:2048},
+  const body={contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.8},
    safetySettings:['HARASSMENT','HATE_SPEECH','SEXUALLY_EXPLICIT','DANGEROUS_CONTENT'].map(c=>({category:'HARM_CATEGORY_'+c,threshold:'BLOCK_ONLY_HIGH'}))};
   if(/\(JSON\):\s*$/.test(prompt))body.generationConfig.responseMimeType='application/json';
-  const models=await aiModels(key,first);let last=null;
+  const models=await aiModels(key,first);let last=null;const t0=Date.now(),CAP=opts.cap||40000;
+  const left=()=>CAP-(Date.now()-t0);
   for(const model of models){
-   for(let a=0;a<3;a++){
-    try{const text=await aiCall(key,model,body);if(model!==first)console.info('小美 used fallback model',model);return{text,model}}
+   for(let a=0;a<2;a++){
+    if(left()<3000)break;
+    // keep thinking short so replies come fast; drop it if this model doesn't accept it
+    const b=JSON.parse(JSON.stringify(body));if(!aiNoThink[model])b.generationConfig.thinkingConfig={thinkingLevel:'minimal'};
+    try{const text=await aiCall(key,model,b,Math.min(20000,left()));if(model!==first)console.info('小美 used fallback model',model);return{text,model}}
     catch(e){last=e;e.model=model;console.warn('小美',model,'try',a+1,e);
+     if(e.code==='bad_request'&&/thinking/i.test(e.detail)&&!aiNoThink[model]){aiNoThink[model]=1;a--;continue}
      if(e.code==='bad_key'||e.code==='offline')throw e;
      if(e.code==='no_model'||e.code==='quota_day'){aiCooldown[model]=Date.now()+(e.code==='quota_day'?6*3600e3:3600e3);break}
-     if(e.code==='rate_limited'){aiCooldown[model]=Date.now()+60e3;break} // try another model (separate quota)
-     if(e.code==='bad_request'&&a>0)break;
-     if(a<2)await sleep(800*Math.pow(2,a)+Math.random()*400);
+     if(e.code==='rate_limited'){aiCooldown[model]=Date.now()+60e3;break}
+     if(e.code!=='server'&&e.code!=='network')break; // timeout, empty, blocked, bad request: try the next model
+     if(a<1)await sleep(1000+Math.random()*500);
     }
    }
+   if(left()<3000)break;
   }
   throw last||aiErr('server','No model answered');
  }}
@@ -694,6 +701,7 @@ function aiErrText(e){
   case 'offline':return 'You are offline. 小美 needs internet.';
   case 'network':return 'Could not reach Google. Check your connection and tap Retry.'+d;
   case 'blocked':return 'Gemini\'s safety filter blocked this reply. Try saying it a different way.'+d;
+  case 'timeout':return 'Gemini is very slow right now and did not answer in time. Tap Retry.'+d;
   case 'empty':return 'Gemini sent an empty reply. Tap Retry.'+d;
   case 'no_model':return 'The model name in Settings does not exist. Use gemini-flash-latest.'+d;
   case 'server':return 'Google\'s Gemini servers are busy right now'+(e.status?` (error ${e.status})`:'')+'. I retried a few times. Tap Retry in a moment.'+d;
@@ -756,6 +764,7 @@ async function mountChat(box,o){
    else{hist.push(me);log.appendChild(msgNode(me))}
    inp.value='';o.onSend&&o.onSend()}
   const wait=document.createElement('div');wait.className='msg ai mute';wait.textContent='小美 is typing…';log.appendChild(wait);wait.scrollIntoView({block:'end',behavior:'smooth'});
+  const slow=setTimeout(()=>{if(wait.isConnected&&!wait.classList.contains('aierr'))wait.textContent='小美 is thinking… Google is slow right now, still trying.'},10000);
   try{
    const h=hist.length?hist.slice(-20):[{r:'me',t:'(Start the conversation with a greeting and a first question.)'}];
    const res=await sm(partnerPrompt(o.scenario,o.lesson,h),{modelTier:'default',cache:false});
@@ -764,6 +773,7 @@ async function mountChat(box,o){
    if(o.persist)o.persist(hist);
   }catch(e){console.warn('小美 error',e);wait.classList.add('aierr');wait.textContent=aiErrText(e);
    if(e&&e.code!=='bad_key'&&e.code!=='no_model'){const rb=document.createElement('button');rb.className='btn ghost';rb.style.cssText='display:block;margin-top:8px;padding:6px 14px;font-size:14px';rb.textContent='Retry';rb.onclick=()=>send('',true);wait.appendChild(rb)}}
+  clearTimeout(slow);
   log.lastElementChild?.scrollIntoView({block:'end',behavior:'smooth'});
   busy=false;btn.disabled=false;inp.focus();
  };
