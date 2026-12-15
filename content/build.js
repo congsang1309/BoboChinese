@@ -5,6 +5,6 @@ L.forEach((l,i)=>{if(l.id!==i+1){console.log('id',l.id);err++}
  l.grammar.forEach(g=>g.quiz.forEach(q=>{if(q.t==='mc'&&q.a!==0){err++;console.log('a',l.id)}if(q.t==='mc'&&q.o.length<3)err++;if(q.t==='build'&&!q.p)err++}));
  [l.d1,l.d2].forEach(d=>{d.lines.forEach(x=>{if(x.length!==4){err++;console.log('line',l.id,x)}});d.qs.forEach(q=>{if(q.o.length<3)err++})});
 });
-fs.writeFileSync('../lessons.json',JSON.stringify({version:2,book:'當代中文課程 1',lessons:L}));
+const RAD=require('./radicals.js')(L);fs.writeFileSync('../lessons.json',JSON.stringify({version:2,book:'當代中文課程 1',lessons:L,radicals:RAD.radicals,rmap:RAD.rmap,links:RAD.links}));
 console.log('extra errors',extraErr);console.log('lessons',L.length,'words',Object.keys(seen).length,'errors',err,'bytes',fs.statSync('../lessons.json').size);console.log('dropped dups:',dups.join(' '));
 L.forEach(l=>process.stdout.write(l.id+':'+(l.v1.length+l.v2.length)+' '));console.log();
