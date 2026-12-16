@@ -13,6 +13,7 @@ A personal Traditional Chinese (TOCFL A1) course built on the word lists and gra
 
 - `index.html`, `sw.js`, `manifest.webmanifest`, `icons/`, `vendor/`: the app (bump the version label in Settings together with `CACHE` in `sw.js`)
 - `content/`: lesson source. `b1-3.js` lessons, `x1-4.js` extra practice, `r1-2.js` radicals. Run `npm i` then `node build.js` in `content/` to rebuild `lessons.json`. New levels (Book 2, A2) go here the same way.
+- `hw/`: stroke-order data for every character Sang writes (lesson words + radicals), from hanzi-writer-data (Arphic Public License, see `hw/ARPHICPL.TXT`). After adding words, run `node hw.js` in `content/` to refresh it and `vendor/hanzi-writer.min.js` (MIT).
 - `content/audio/`: scripts and notes for recording new clips
 
 Edit `config.js` to set the Supabase project URL and anon key.

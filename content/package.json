@@ -1,1 +1,1 @@
-{"name":"bobo-content","private":true,"description":"Builds ../lessons.json: npm i && node build.js","dependencies":{"opencc-js":"^1.0.5","pinyin-pro":"^3.26.0","unicode-han-radical-stroke":"^1.0.0"}}
+{"name": "bobo-content", "private": true, "description": "Builds ../lessons.json: npm i && node build.js && node hw.js", "dependencies": {"opencc-js": "^1.0.5", "pinyin-pro": "^3.26.0", "unicode-han-radical-stroke": "^1.0.0", "hanzi-writer": "3.7.3", "hanzi-writer-data": "2.0.1"}}
