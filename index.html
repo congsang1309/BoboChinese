@@ -154,6 +154,14 @@ main{padding:calc(20px + env(safe-area-inset-top)) clamp(14px,3vw,36px) 110px;ma
 .bigzh{font-size:clamp(54px,12vw,96px);font-weight:700;line-height:1.1;font-family:"Noto Sans TC",sans-serif}
 .py{color:var(--sky-d);font-weight:800}
 .wordcard{text-align:center;padding:26px 18px}
+.wp-word{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:4px 0 8px}.wp-word .zh{font-size:34px;font-weight:700}.wp-word .py{font-size:18px}.wp-word .en{color:var(--mute)}
+.wp-dots{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 12px}.wp-dots i{width:16px;height:16px;border-radius:50%;background:var(--line);transition:background .25s}.wp-dots i.on{background:var(--jade)}.wp-dots b{margin-left:6px;font-size:15px}
+.wp-boxes{display:flex;justify-content:center;gap:10px;flex-wrap:nowrap;width:100%;max-width:560px;margin:0 auto}
+.wp-cell{flex:none;border:2px solid var(--line);border-radius:14px;background:var(--card) center/100% 100% no-repeat;touch-action:none;-webkit-user-select:none;user-select:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg stroke='%23d63c41' stroke-opacity='.28' stroke-dasharray='3 3' stroke-width='.8'%3E%3Cpath d='M0 0L100 100M100 0L0 100M50 0V100M0 50H100'/%3E%3C/g%3E%3C/svg%3E")}
+.wp-cell.on{border-color:var(--grape);box-shadow:0 0 0 3px color-mix(in srgb,var(--grape) 25%,transparent)}
+.wp-cell svg{display:block}
+.wp-msg{text-align:center;min-height:3em;margin:12px 0 6px;font-weight:700}.wp-msg.good{color:var(--jade-d)}.wp-msg.bad{color:var(--coral-d)}
+.wp-tools{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap}.wp-tools .btn{min-height:40px;padding:6px 14px}
 .wordcard .py{font-size:26px}
 .wordcard .en{font-size:20px;font-weight:800;margin-top:6px}
 .prompt-row{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
@@ -640,20 +648,21 @@ function practiceQs(words,pool){const off=Math.floor(Math.random()*PRACTICE_TYPE
 /* ---------- LESSON FLOW ---------- */
 const STEPS=[['review','Review',10],['radicals','Radicals',10],['words1','Vocabulary I',15],['read1','Dialogue I',10],['grammar','Grammar',15],['words2','Vocabulary II',10],['read2','Dialogue II',10],['partner','Talk with 小美',10],['quiz','Quiz',5]];
 function resumeOf(id){const r=(S.resume||{})[id];if(r&&!r.rv){r.rv=1;if(r.step>=1)r.step++}return r&&r.step>0&&r.step<STEPS.length?r:null}
-function setResume(ctx){S.resume=S.resume||{};S.resume[ctx.l.id]={rv:1,step:ctx.step,score:ctx.score,total:ctx.total,earned:ctx.earned,quiz:ctx.quiz??null,at:Date.now()};save()}
+function setResume(ctx){S.resume=S.resume||{};S.resume[ctx.l.id]={rv:1,step:ctx.step,score:ctx.score,total:ctx.total,earned:ctx.earned,quiz:ctx.quiz??null,sub:ctx.sub||0,at:Date.now()};save()}
 function clearResume(id){if(S.resume&&S.resume[id]){delete S.resume[id];save()}}
 function startLesson(id){
  const l=LESSONS.find(x=>x.id===id);if(!l)return;
  const ctx={l,step:0,score:0,total:0,earned:0};
  const saved=resumeOf(id);
  openRun(`Lesson ${id}`);RUN.confirmClose=true;RUN.resumable=true;
+ hwPrefetch([...l.v1,...l.v2].map(w=>w[0]).concat((l.rads||[]).map(RAD).filter(Boolean).map(R=>R.r+(R.v||'').replace(/\(.*\)/,''))));
  const go=()=>{
   if(ctx.step>=STEPS.length)return finishLesson(ctx);
   setResume(ctx);
   const [k,name,min]=STEPS[ctx.step];setBar(ctx.step/STEPS.length);$('#rlabel').textContent=`${name} · ${min} min`;
-  ({review:stepReview,radicals:stepRadicals,words1:(c,n)=>stepWords(c,n,c.l.v1,'Vocabulary I'),words2:(c,n)=>stepWords(c,n,c.l.v2,'Vocabulary II'),read1:(c,n)=>stepReading(c,n,c.l.d1,'Dialogue I'),read2:(c,n)=>stepReading(c,n,c.l.d2,'Dialogue II'),grammar:stepGrammar,partner:stepPartner,quiz:stepQuiz})[k](ctx,()=>{ctx.step++;setResume(ctx);go()});
+  ({review:stepReview,radicals:stepRadicals,words1:(c,n)=>stepWords(c,n,c.l.v1,'Vocabulary I'),words2:(c,n)=>stepWords(c,n,c.l.v2,'Vocabulary II'),read1:(c,n)=>stepReading(c,n,c.l.d1,'Dialogue I'),read2:(c,n)=>stepReading(c,n,c.l.d2,'Dialogue II'),grammar:stepGrammar,partner:stepPartner,quiz:stepQuiz})[k](ctx,()=>{ctx.step++;ctx.sub=0;setResume(ctx);go()});
  };
- const resume=()=>{Object.assign(ctx,{step:saved.step,score:saved.score||0,total:saved.total||0,earned:saved.earned||0});if(saved.quiz!=null)ctx.quiz=saved.quiz;go()};
+ const resume=()=>{Object.assign(ctx,{step:saved.step,score:saved.score||0,total:saved.total||0,earned:saved.earned||0});if(saved.quiz!=null)ctx.quiz=saved.quiz;ctx.sub=saved.sub||0;go()};
  // intro
  $('#rbody').innerHTML=`<div class="celebrate"><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg><span class="step-tag">Lesson ${l.id} · ${esc(l.topic)}</span><h1>${esc(l.title)}</h1><p class="zh" style="font-size:26px">${esc(l.zh)}</p><div class="card" style="text-align:left;max-width:460px;margin:16px auto">${STEPS.map(s=>`<div class="row" style="justify-content:space-between;padding:4px 0"><b>${s[1]}</b><span class="mute">${s[2]} min</span></div>`).join('')}</div></div>`;
  if(saved){setBar(saved.step/STEPS.length);foot(`<button class="btn ghost" id="restart">Start over</button><button class="btn" id="go">Continue: ${esc(STEPS[saved.step][1])}</button>`);$('#go').onclick=resume;$('#restart').onclick=()=>{clearResume(id);go()};$('#rbody').insertAdjacentHTML('beforeend',`<p class="center"><b>You stopped at part ${saved.step+1} of ${STEPS.length}: ${esc(STEPS[saved.step][1])}.</b><br><span class="mute">Tap Continue to pick up where you left off.</span></p>`);return}
@@ -680,18 +689,68 @@ function stepReview(ctx,next){
  intro('Warm-up review',`Review quiz · ${qs.length} questions`,`<p>${due.length?`${due.length} of your flashcards are due today, mixed with older words and grammar from earlier lessons.`:'Older words and grammar from earlier lessons.'} Wrong answers come back at the end, and those words show up again sooner.</p>`,'Start review',()=>runQuestions(qs,ctx,()=>{save();next()},{onResult}));
 }
 function stepWords(ctx,next,list,tag){
- const ws=list.map(w=>W(w[0])).filter(Boolean);let i=0;if(!ws.length)return next();
- const show=()=>{
+ const ws=list.map(w=>W(w[0])).filter(Boolean);if(!ws.length)return next();let i=Math.min(ctx.sub||0,ws.length);
+ const write=()=>{const w=ws[i];const cs=wordChars(w.h);if(!cs.length){i++;return show()}
+  writePractice({chars:cs,ctx,tag:`${tag} · word ${i+1} of ${ws.length} · write it`,head:`<div class="wp-word"><span class="zh">${esc(w.h)}</span><span class="py">${esc(w.p)}</span><span class="en">${esc(w.en)}</span>${sbtn(w.h)}</div>`,onBack:show,onDone:()=>{i++;show()}})};
+ const show=()=>{ctx.sub=i;setResume(ctx);
   if(i>=ws.length){ws.forEach(w=>addCard(w.h));save();
    const pool=WORDS.filter(x=>x.lesson<=ctx.l.id);
    const qs=shuffle(ws.flatMap(w=>[[qMeaning,qReverse,qListen,qPinyin][Math.floor(Math.random()*4)](w,pool)]));
    intro(tag,'Practice time','<p>Now let\'s check the new words. Wrong answers come back at the end.</p>','Start',()=>runQuestions(qs,ctx,next));return}
   const w=ws[i];
-  $('#rbody').innerHTML=`<span class="step-tag">${tag} · word ${i+1} of ${ws.length}</span><div class="card wordcard"><div class="bigzh">${esc(w.h)}</div><div class="py">${esc(w.p)}</div><div class="en">${esc(w.en)}</div><div class="spacer"></div>${sbtn(w.h,1)}${w.ex?`<div class="wex">${sbtn(w.ex[0])}<div class="t"><div class="lbl">Example</div><div class="zh">${esc(w.ex[0])}</div><div class="py">${esc(w.ex[1])}</div><div class="en">${esc(w.ex[2])}</div></div></div>`:''}${radLinks(w.h,ctx.l.id)}</div><p class="mute center small">Listen to the word and the example, and repeat both out loud 3 times. Then write the character once on paper.</p>`;
-  foot(`<button class="btn ghost" id="pv" ${i?'':'disabled'}>Back</button><button class="btn" id="nx">${i===ws.length-1?'Practice':'Next'}</button>`);
-  $('#pv').onclick=()=>{i--;show()};$('#nx').onclick=()=>{i++;show()};
+  $('#rbody').innerHTML=`<span class="step-tag">${tag} · word ${i+1} of ${ws.length}</span><div class="card wordcard"><div class="bigzh">${esc(w.h)}</div><div class="py">${esc(w.p)}</div><div class="en">${esc(w.en)}</div><div class="spacer"></div>${sbtn(w.h,1)}${w.ex?`<div class="wex">${sbtn(w.ex[0])}<div class="t"><div class="lbl">Example</div><div class="zh">${esc(w.ex[0])}</div><div class="py">${esc(w.ex[1])}</div><div class="en">${esc(w.ex[2])}</div></div></div>`:''}${radLinks(w.h,ctx.l.id)}</div><p class="mute center small">Listen to the word and the example, and repeat both out loud 3 times. Next you will write it ${WRITE_N} times.</p>`;
+  $('#rbody').scrollTop=0;
+  foot(`<button class="btn ghost" id="pv" ${i?'':'disabled'}>Back</button><button class="btn" id="nx">✍️ Write it</button>`);
+  $('#pv').onclick=()=>{i--;show()};$('#nx').onclick=write;
   say(w.h);
  };show();
+}
+/* ---------- WRITING PRACTICE (Hanzi Writer, stroke data in hw/) ---------- */
+const WRITE_N=5,GUIDED=2;
+let hwLoading=null;const hwCache={};
+const hwLib=()=>window.HanziWriter?Promise.resolve():(hwLoading||(hwLoading=loadScript('vendor/hanzi-writer.min.js').catch(e=>{hwLoading=null;throw e})));
+function hwData(c){return hwCache[c]||(hwCache[c]=fetch('hw/'+encodeURIComponent(c)+'.json').then(r=>{if(!r.ok)throw new Error('no data');return r.json()}).catch(e=>{delete hwCache[c];throw e}))}
+const hanChars=s=>[...new Set([...(s||'')].filter(c=>/[⺀-⿟㐀-鿿豈-﫿]/.test(c)))];
+const wordChars=s=>[...(s||'')].filter(c=>/[㐀-鿿豈-﫿]/.test(c));
+function hwPrefetch(strs){hwLib().catch(()=>{});hanChars(strs.join('')).forEach(c=>hwData(c).catch(()=>{}))}
+function cssColor(v){const p=document.createElement('span');p.style.color=`var(${v})`;document.body.appendChild(p);const c=getComputedStyle(p).color;p.remove();return c}
+// o: {chars, tag, head (html), ctx, onBack, onDone}. A write counts only if every stroke of every character is right.
+function writePractice(o){
+ const token={};RUN.write=token;const alive=()=>RUN.open&&RUN.write===token;
+ const leave=f=>()=>{RUN.write=null;f()};
+ let good=0,failed=false,busy=false,userGuide=false,ws=[],chars=[];
+ $('#rbody').innerHTML=`<span class="step-tag">${esc(o.tag)}</span>${o.head}<div class="wp-dots" id="wpdots"></div><div class="wp-boxes" id="wpbox"><p class="mute center">Loading the strokes…</p></div><p class="wp-msg" id="wpmsg"></p><div class="wp-tools"><button class="btn ghost" id="wpwatch">▶ Watch the strokes</button><label class="small"><input type="checkbox" id="wpguide"> Always show the grey guide</label></div>`;
+ $('#rbody').scrollTop=0;
+ foot(`<button class="btn ghost" id="pv">Back</button><button class="btn" id="nx" disabled>Write it ${WRITE_N} times</button>`);
+ $('#pv').onclick=leave(o.onBack);$('#nx').onclick=leave(o.onDone);
+ const msg=(t,cls='')=>{const m=$('#wpmsg');if(m){m.className='wp-msg '+cls;m.innerHTML=t}};
+ const dots=()=>{const d=$('#wpdots');if(d)d.innerHTML=Array.from({length:WRITE_N},(_,k)=>`<i class="${k<good?'on':''}"></i>`).join('')+`<b>${good} / ${WRITE_N}</b>`};
+ const guide=()=>userGuide||good<GUIDED;
+ const finish=()=>{const n=$('#nx');if(n){n.disabled=false;n.textContent='Next'}};
+ const quiz=k=>{if(!alive())return;$('#wpbox').querySelectorAll('.wp-cell').forEach((c,j)=>c.classList.toggle('on',j===k));
+  ws[k].quiz({showHintAfterMisses:1,leniency:1.1,
+   onMistake:()=>{if(failed||!alive())return;failed=true;msg('✗ Wrong stroke, so this one doesn\'t count. The yellow stroke shows the right one. Write it again from the start.','bad');setTimeout(()=>{if(alive())start()},1500)},
+   onComplete:()=>{if(failed||!alive())return;if(k+1<ws.length)return quiz(k+1);
+    good++;if(o.ctx)o.ctx.earned+=1;dots();
+    if(good>=WRITE_N){$('#wpbox').querySelectorAll('.wp-cell').forEach(c=>c.classList.remove('on'));msg(`🎉 ${WRITE_N} correct! 做得好！ Moving on…`,'good');finish();setTimeout(()=>{if(alive()){RUN.write=null;o.onDone()}},1400);return}
+    msg(good===GUIDED?`✓ Correct! ${good} / ${WRITE_N}. Now try from memory: the grey guide is off.`:`✓ Correct! ${good} / ${WRITE_N}`,'good');setTimeout(()=>{if(alive())start()},800)}})};
+ const reset=()=>ws.forEach(w=>{try{w.cancelQuiz()}catch(e){}w.hideCharacter({duration:0});guide()?w.showOutline({duration:0}):w.hideOutline({duration:0})});
+ const start=()=>{if(!alive()||good>=WRITE_N)return;failed=false;reset();if(!$('#wpmsg').classList.contains('good')||good===0)msg(guide()?'Trace over the grey guide, stroke by stroke, in the right order.':'From memory now. Tap “Watch the strokes” if you forget.');quiz(0)};
+ const watch=async()=>{if(busy||!alive()||good>=WRITE_N)return;busy=true;failed=true;ws.forEach(w=>{try{w.cancelQuiz()}catch(e){}w.hideCharacter({duration:0});w.showOutline({duration:0})});msg('Watch the stroke order…');
+  for(let k=0;k<ws.length&&alive();k++){$('#wpbox').querySelectorAll('.wp-cell').forEach((c,j)=>c.classList.toggle('on',j===k));await ws[k].animateCharacter()}
+  busy=false;if(alive()){msg('');start()}};
+ dots();
+ Promise.all([hwLib(),Promise.all(o.chars.map(c=>hwData(c).then(()=>c,()=>null)))]).then(([,got])=>{
+  if(!alive())return;chars=got.filter(Boolean);const box=$('#wpbox');
+  if(!chars.length){box.innerHTML='<p class="mute center">Writing practice could not load (are you offline?). You can go on for now.</p>';finish();return}
+  if(chars.length<o.chars.length)msg('Some characters have no stroke data, so they are skipped.');
+  const avail=Math.max(120,Math.min(box.clientWidth||320,560));const size=Math.floor(Math.min(240,(avail-(chars.length-1)*10)/chars.length));
+  box.innerHTML=chars.map(()=>`<div class="wp-cell" style="width:${size}px;height:${size}px"></div>`).join('');
+  const ink=cssColor('--ink'),grape=cssColor('--grape'),line=cssColor('--line'),sun=cssColor('--sun');
+  ws=[...box.querySelectorAll('.wp-cell')].map((el,k)=>HanziWriter.create(el,chars[k],{width:size,height:size,padding:Math.round(size*.06),showCharacter:false,showOutline:true,strokeColor:ink,radicalColor:null,outlineColor:line,drawingColor:grape,highlightColor:sun,drawingWidth:Math.max(4,Math.round(size/22)),strokeAnimationSpeed:1.2,delayBetweenStrokes:180,charDataLoader:(c,ok,err)=>hwData(c).then(ok,err)}));
+  $('#wpguide').onchange=e=>{userGuide=e.target.checked;if(!busy)start()};$('#wpwatch').onclick=watch;
+  watch();
+ }).catch(()=>{if(!alive())return;$('#wpbox').innerHTML='<p class="mute center">Writing practice could not load (are you offline?). You can go on for now.</p>';finish()});
 }
 function stepGrammar(ctx,next){
  const gs=ctx.l.grammar;let gi=0;
@@ -767,11 +826,13 @@ const radQs=R=>[qRadMeaning(R),qRadPic(R),qRadInWord(R),qRadWhichWord(R)];
 function markRads(ns){S.rad=S.rad||{};ns.forEach(n=>{if(!S.rad[n])S.rad[n]=today()});save()}
 function stepRadicals(ctx,next){
  const rs=(ctx.l.rads||[]).map(RAD).filter(Boolean);if(!rs.length)return next();
- const pages=rs.flatMap((R,i)=>[[R,i,'pic'],[R,i,'words']]);let p=0;
- const show=()=>{
+ const pages=rs.flatMap((R,i)=>[[R,i,'pic'],[R,i,'words'],[R,i,'write']]);let p=Math.min(ctx.sub||0,pages.length);
+ const show=()=>{ctx.sub=p;setResume(ctx);
   if(p>=pages.length){const qs=shuffle(rs.flatMap(R=>shuffle(radQs(R)).slice(0,3))).map(q=>Object.assign(q,{tag:'Radical quiz'}));
    intro('Radicals','Practice time',`<p>Quick check of today's 3 radicals: ${rs.map(R=>`<b class="han">${esc(R.r)}</b> ${esc(R.en)}`).join(', ')}. Wrong answers come back at the end.</p>`,'Start',()=>runQuestions(qs,ctx,()=>{markRads(rs.map(R=>R.n));next()}));return}
   const [R,i,kind]=pages[p];
+  if(kind==='write'){const vs=hanChars((R.v||'').replace(/\(.*\)/,'')).filter(c=>c!==R.r);
+   writePractice({chars:[R.r,...vs],ctx,tag:`Radical ${i+1} of ${rs.length} · write it`,head:`<h2><span class="han" style="color:var(--grape)">${esc(R.r)}</span> ${esc(R.en)} <span class="py" style="font-size:16px">${esc(R.p)}</span></h2><p class="mute small">Write the radical ${WRITE_N} times.${vs.length?` Each time, also write its short form <b class="han">${esc(vs.join(' '))}</b>, the way it looks inside characters.`:''}</p>`,onBack:()=>{p--;show()},onDone:()=>{p++;show()}});return}
   $('#rbody').innerHTML=`<span class="step-tag">Radical ${i+1} of ${rs.length}${kind==='words'?' · 10 words':''}</span>`+(kind==='pic'?`<div class="card">${radHero(R)}</div>${radInfo(R)}`:`<h2><span class="han" style="color:var(--grape)">${esc(radGlyphs(R))}</span> ${esc(R.en)}: words that use it</h2><p class="mute small">Listen to each word. Notice where ${esc(R.r)} sits and how it connects to the meaning.</p>${radWords(R)}${radKnownHtml(R,ctx.l.id-1)}`);
   $('#rbody').scrollTop=0;
   foot(`<button class="btn ghost" id="pv" ${p?'':'disabled'}>Back</button><button class="btn" id="nx">${p===pages.length-1?'Practice':'Next'}</button>`);
@@ -779,6 +840,7 @@ function stepRadicals(ctx,next){
   if(kind==='pic')say(R.r);
  };
  intro('Radicals · 部首','Today\'s 3 radicals',`<p>A radical is the "meaning part" of a character. Learn it once and you can guess the topic of many new characters.</p><div class="row" style="justify-content:center;gap:14px;margin:14px 0">${rs.map(R=>`<div class="card center" style="min-width:90px"><div style="font-size:34px">${R.em}</div><div class="han" style="font-size:40px;font-weight:900">${esc(R.r)}</div><div class="small mute">${esc(R.en)}</div></div>`).join('')}</div><p class="mute small">For each radical: where the picture comes from, then 10 words that use it. In today's new words you will also see how each word connects to the radicals you know.</p>`,'Start',show);
+ if(p>0)show();
 }
 function openRad(n){const R=RAD(n);if(!R)return;const nl=nextLesson();const maxL=nl?nl.id-1:LESSONS.length;
  openRun(`Radical ${R.r}`);setBar(0);
@@ -1231,7 +1293,7 @@ function viewProgress(m){
  <div class="row" style="margin-top:12px"><button class="btn ghost" data-say="你好！我是波波。我們一起學中文吧！">Test audio</button></div>
  </div><div class="spacer"></div>
  <div class="grid2"><div class="card"><h3>Account &amp; sync</h3>${!CFG.supabaseUrl?'<p class="small mute">Sync is not set up yet. Your progress is saved on this device.</p>':mode==='db'?`<p>Signed in as <b id="acct"></b>. Your progress syncs between your phone and laptop.</p><button class="btn ghost" id="so">Sign out</button>`:`<p class="small mute">Sign in with the same email on your phone and laptop to sync.</p><input class="txt" id="em" type="email" autocomplete="email" placeholder="Email"><div class="spacer" style="height:8px"></div><input class="txt" id="pw" type="password" autocomplete="current-password" placeholder="Password (6+ characters)"><div class="row" style="margin-top:10px"><button class="btn" id="si">Sign in</button><button class="btn ghost" id="su">Create account</button></div><p class="small" id="amsg"></p>`}</div>
- <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v17</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
+ <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v18</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
  <details><summary>Backup or move progress</summary><p class="small mute">Copy this text to keep a backup. Paste a backup and press Restore to load it.</p><textarea class="txt" id="bk" rows="4" style="font-size:13px"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkc">Copy backup</button><button class="btn coral" id="bkr">Restore</button></div></details>
  <details><summary>Start over</summary><p class="small">This erases all lessons, cards and tests.</p><button class="btn coral" id="reset">Erase my progress</button></details></div>
  <div class="spacer"></div><p class="small mute">Words and grammar follow 當代中文課程 1 (A Course in Contemporary Chinese 1), Lessons 1–15, at TOCFL A1 level. Dialogues are short practice versions set in the book's situations.</p>`;
