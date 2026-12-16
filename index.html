@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
+:where(svg[aria-hidden="true"]){width:1.25em;height:1.25em}
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0f1b18);--card:light-dark(#ffffff,#16261f);--soft:light-dark(#f2f7f5,#1b2e27);--line:light-dark(#e3ece8,#2a4037);
 --ink:light-dark(#1f2d2a,#eef6f2);--mute:light-dark(#6b7d78,#9fb5ad);
@@ -244,7 +245,12 @@ body.chatfocus #nav,body.chatfocus #run .rhead,body.chatfocus #run .rfoot{displa
 .trow .ic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;flex:none;background:var(--sun);color:#3b2a00}
 .trow .ic.m{background:var(--grape);color:#fff}
 .trow .ic svg{width:30px;height:30px}
-.trow .info{flex:1}
+.trow .info{flex:1;min-width:0}
+.trow .info h3{line-height:1.25}
+.trow>.btn{flex:none}
+.lockpill{flex:none;display:inline-flex;align-items:center;gap:6px;max-width:42%;padding:8px 12px;border-radius:14px;background:var(--soft);color:var(--mute);font-weight:800;font-size:13px;line-height:1.25;text-align:left}
+.lockpill svg{width:16px;height:16px;flex:none}
+@media(max-width:480px){.trow{flex-wrap:wrap}.trow .info{flex:1 1 calc(100% - 70px)}.trow>.btn,.trow>.lockpill{margin-left:68px;max-width:none}}
 .score{font-size:42px;font-weight:900;line-height:1}
 .secbar{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) 50px;gap:10px;align-items:center;margin:8px 0;font-weight:800;font-size:14px}
 .secbar .bar{height:14px}
@@ -1201,10 +1207,10 @@ Mistakes:\n${wrong||'none'}`,{modelTier:'default'});
 function viewTests(m){
  const off=isOff(today());
  const rows=[1,2,3].map(u=>{const r=S.tests['w'+u],open=weekTestOpen(u)||(!!pendingWeekTest()&&pendingWeekTest().u===u&&off);const dn=unitLessons(u).filter(l=>lessonDone(l.id)).length;
-  return `<div class="card trow"><span class="ic">${icon('i-cup')}</span><div class="info"><h3 style="margin:0">Weekly test ${u}</h3><p class="mute small" style="margin:0">${UNIT_INFO[u-1][0]} · ${dn}/${unitLessons(u).length} lessons done${r?` · scored ${r.pct}%`:''}</p></div>${r?`<button class="btn ghost" data-act="wtest" data-u="${u}">Results</button>`:open||dn>=Math.min(3,unitLessons(u).length)?`<button class="btn sun" data-act="wtest" data-u="${u}">Start</button>`:`<span class="mute small">${icon('i-lock','')}</span>`}</div>`}).join('');
+  return `<div class="card trow"><span class="ic">${icon('i-cup')}</span><div class="info"><h3 style="margin:0">Weekly test ${u}</h3><p class="mute small" style="margin:0">${UNIT_INFO[u-1][0]} · ${dn}/${unitLessons(u).length} lessons done${r?` · scored ${r.pct}%`:''}</p></div>${r?`<button class="btn ghost" data-act="wtest" data-u="${u}">Results</button>`:open||dn>=Math.min(3,unitLessons(u).length)?`<button class="btn sun" data-act="wtest" data-u="${u}">Start</button>`:`<span class="lockpill">${icon('i-lock')}Do ${Math.min(3,unitLessons(u).length)-dn} more ${Math.min(3,unitLessons(u).length)-dn===1?'lesson':'lessons'} to unlock</span>`}</div>`}).join('');
  const mr=S.tests.m1,mo=monthOpen(1);
  m.innerHTML=topbar()+`<h1>Tests</h1><p class="mute">Your weekly test is planned for your random day off. You can also take it early once you've done at least 3 lessons of the unit. The monthly test follows the TOCFL Band A format, plus a memory check.</p>
- <div class="tlist">${rows}<div class="card trow"><span class="ic m">${icon('i-crown')}</span><div class="info"><h3 style="margin:0">Final A1 test · TOCFL style</h3><p class="mute small" style="margin:0">46 questions · listening, vocabulary, grammar, reading, memory check · detailed answers and evaluation${mr?` · scored ${mr.pct}%`:''}</p></div>${mr?`<button class="btn ghost" data-act="mtest" data-n="1">Results</button>`:mo?`<button class="btn grape" data-act="mtest" data-n="1">Start</button>`:`<span class="mute small">After all 15 lessons</span>`}</div></div>
+ <div class="tlist">${rows}<div class="card trow"><span class="ic m">${icon('i-crown')}</span><div class="info"><h3 style="margin:0">Final A1 test · TOCFL style</h3><p class="mute small" style="margin:0">46 questions · listening, vocabulary, grammar, reading, memory check · detailed answers and evaluation${mr?` · scored ${mr.pct}%`:''}</p></div>${mr?`<button class="btn ghost" data-act="mtest" data-n="1">Results</button>`:mo?`<button class="btn grape" data-act="mtest" data-n="1">Start</button>`:`<span class="lockpill">${icon('i-lock')}Unlocks after all 15 lessons</span>`}</div></div>
  <div class="spacer"></div><div class="card"><h3>This week's day off</h3><p>${(()=>{const w=Math.max(0,weekIdx(today()));const d=S.start+w*7+offDay(w);return `${WD[dayDate(d).getDay()]} ${dayDate(d).getDate()}/${dayDate(d).getMonth()+1} (chosen at random)`})()}</p><button class="btn ghost" id="reroll">Pick another random day</button></div>`;
  $('#reroll').onclick=()=>{const w=Math.max(0,weekIdx(today()));const cur=S.off[w];let n=cur;const dow=(today()-S.start)%7;for(let k=0;k<20&&(n===cur||S.start+w*7+n<today());k++)n=Math.floor(Math.random()*7);if(S.start+w*7+n<today()){toast('No days left this week to move it to');return}S.off[w]=n;save();render()};
 }
@@ -1223,7 +1229,7 @@ function viewProgress(m){
  <div class="row" style="margin-top:12px"><button class="btn ghost" data-say="你好！我是波波。我們一起學中文吧！">Test audio</button></div>
  </div><div class="spacer"></div>
  <div class="grid2"><div class="card"><h3>Account &amp; sync</h3>${!CFG.supabaseUrl?'<p class="small mute">Sync is not set up yet. Your progress is saved on this device.</p>':mode==='db'?`<p>Signed in as <b id="acct"></b>. Your progress syncs between your phone and laptop.</p><button class="btn ghost" id="so">Sign out</button>`:`<p class="small mute">Sign in with the same email on your phone and laptop to sync.</p><input class="txt" id="em" type="email" autocomplete="email" placeholder="Email"><div class="spacer" style="height:8px"></div><input class="txt" id="pw" type="password" autocomplete="current-password" placeholder="Password (6+ characters)"><div class="row" style="margin-top:10px"><button class="btn" id="si">Sign in</button><button class="btn ghost" id="su">Create account</button></div><p class="small" id="amsg"></p>`}</div>
- <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v15</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
+ <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v16</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
  <details><summary>Backup or move progress</summary><p class="small mute">Copy this text to keep a backup. Paste a backup and press Restore to load it.</p><textarea class="txt" id="bk" rows="4" style="font-size:13px"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkc">Copy backup</button><button class="btn coral" id="bkr">Restore</button></div></details>
  <details><summary>Start over</summary><p class="small">This erases all lessons, cards and tests.</p><button class="btn coral" id="reset">Erase my progress</button></details></div>
  <div class="spacer"></div><p class="small mute">Words and grammar follow 當代中文課程 1 (A Course in Contemporary Chinese 1), Lessons 1–15, at TOCFL A1 level. Dialogues are short practice versions set in the book's situations.</p>`;
