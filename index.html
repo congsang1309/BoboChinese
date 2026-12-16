@@ -412,7 +412,7 @@ window.addEventListener('pagehide',()=>{lsSave();flush()});
 async function signIn(email,pw,create){
  const c=await getSB();if(!c)return 'Sync is not set up yet.';
  const r=create?await c.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}}):await c.auth.signInWithPassword({email,password:pw});
- if(r.error)return r.error.message;
+ if(r.error){const m=r.error.message||'';return /fetch|network|load failed/i.test(m)?(navigator.onLine===false?'You are offline. Connect to the internet to sign in.':'Could not reach the sync server. Check your internet and try again.'):m}
  if(create&&!r.data.session)return 'Check your email and tap the confirmation link, then sign in here.';
  S.updated=Date.now();lsSave();await initSync();return '';
 }
@@ -426,8 +426,10 @@ let tts=null;
 let CLIPS={};fetch('audio/index.json').then(r=>r.ok?r.json():{}).then(j=>{CLIPS=j||{}}).catch(()=>{});
 const player=new Audio();player.preload='auto';let playQueue=[];
 player.addEventListener('ended',()=>{if(playQueue.length)playClip(playQueue.shift())});
-function playClip(id){const rate=S.settings.rate||0.9;player.src='audio/'+id+'.mp3';player.playbackRate=Math.max(0.5,Math.min(1.5,rate/0.9));try{player.preservesPitch=true}catch(e){}
- const p=player.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError')toast('Tap the speaker to play audio')})}
+let clipText='';
+player.addEventListener('error',()=>{if(clipText){const t=clipText;clipText='';playQueue=[];speakTTS(t)}}); // clip missing or offline: use the device voice
+function playClip(id,text){clipText=text||'';const rate=S.settings.rate||0.9;player.src='audio/'+id+'.mp3';player.playbackRate=Math.max(0.5,Math.min(1.5,rate/0.9));try{player.preservesPitch=true}catch(e){}
+ const p=player.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError')toast('Tap the speaker to play audio');else if(clipText){const t=clipText;clipText='';playQueue=[];speakTTS(t)}})}
 function stopAudio(){playQueue=[];try{player.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 let zhVoice=null;
 const MALE=/(zhiwei|yunjhe|yunxi|yunyang|yunjian|yunze|kangkang|li-?mu|yu-?shu|han\b|male|男)/i, FEMALE=/(female|女|hanhan|yating|mei-?jia|tingting|sinji|xiaoxiao|hsiaochen|hsiaoyu)/i;
@@ -444,9 +446,9 @@ function speakTTS(text,partner){
 function say(text,partner){
  text=String(text||'').trim();if(!text)return;
  stopAudio();
- if(CLIPS[text])return playClip(CLIPS[text]);
+ if(CLIPS[text])return playClip(CLIPS[text],text);
  const parts=text.split(/　+/).map(x=>x.trim()).filter(Boolean);
- if(parts.length>1&&parts.every(x=>CLIPS[x])){playQueue=parts.slice(1).map(x=>CLIPS[x]);return playClip(CLIPS[parts[0]])}
+ if(parts.length>1&&parts.every(x=>CLIPS[x])){playQueue=parts.slice(1).map(x=>CLIPS[x]);clipText='';return playClip(CLIPS[parts[0]],text)}
  speakTTS(text,partner);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){e.preventDefault();say(b.dataset.say)}});
@@ -1229,7 +1231,7 @@ function viewProgress(m){
  <div class="row" style="margin-top:12px"><button class="btn ghost" data-say="你好！我是波波。我們一起學中文吧！">Test audio</button></div>
  </div><div class="spacer"></div>
  <div class="grid2"><div class="card"><h3>Account &amp; sync</h3>${!CFG.supabaseUrl?'<p class="small mute">Sync is not set up yet. Your progress is saved on this device.</p>':mode==='db'?`<p>Signed in as <b id="acct"></b>. Your progress syncs between your phone and laptop.</p><button class="btn ghost" id="so">Sign out</button>`:`<p class="small mute">Sign in with the same email on your phone and laptop to sync.</p><input class="txt" id="em" type="email" autocomplete="email" placeholder="Email"><div class="spacer" style="height:8px"></div><input class="txt" id="pw" type="password" autocomplete="current-password" placeholder="Password (6+ characters)"><div class="row" style="margin-top:10px"><button class="btn" id="si">Sign in</button><button class="btn ghost" id="su">Create account</button></div><p class="small" id="amsg"></p>`}</div>
- <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v16</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
+ <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v17</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
  <details><summary>Backup or move progress</summary><p class="small mute">Copy this text to keep a backup. Paste a backup and press Restore to load it.</p><textarea class="txt" id="bk" rows="4" style="font-size:13px"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkc">Copy backup</button><button class="btn coral" id="bkr">Restore</button></div></details>
  <details><summary>Start over</summary><p class="small">This erases all lessons, cards and tests.</p><button class="btn coral" id="reset">Erase my progress</button></details></div>
  <div class="spacer"></div><p class="small mute">Words and grammar follow 當代中文課程 1 (A Course in Contemporary Chinese 1), Lessons 1–15, at TOCFL A1 level. Dialogues are short practice versions set in the book's situations.</p>`;
