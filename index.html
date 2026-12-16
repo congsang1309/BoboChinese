@@ -181,6 +181,29 @@ input.txt,textarea.txt{width:100%;font:inherit;font-size:18px;padding:12px 14px;
 .hidepy .py{display:none}.hideen .en{display:none}
 /* flash */
 .flash{min-height:300px;display:grid;place-items:center;text-align:center;padding:24px;cursor:pointer;border-bottom-width:5px}
+.fcwrap{perspective:1400px;touch-action:pan-y}
+.fcard{display:grid;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.3,1);cursor:pointer;min-height:320px;-webkit-tap-highlight-color:transparent}
+.fcard.flip{transform:rotateY(180deg)}
+.fcard .face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;text-align:center;padding:24px;border-bottom-width:5px;min-height:320px}
+.fcard .face.back{transform:rotateY(180deg);background:var(--sky-bg)}
+.fcard .hint{font-size:13px;font-weight:800;color:var(--mute);margin-top:14px}
+.fcard .wex{display:flex;gap:10px;align-items:center;text-align:left;margin-top:14px;padding-top:12px;border-top:2px dashed var(--line)}
+.fcbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.fcbar select{font:inherit;font-weight:800;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--card);color:inherit;min-height:40px;max-width:60vw}
+.fcnav{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;width:100%}
+.fcnav .btn{padding:12px 6px}
+.fcdots{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin:12px 0 4px}.fcdots i{display:block;height:100%;background:var(--sky);border-radius:9px;transition:width .25s}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.match .col{display:grid;gap:10px;align-content:start}
+.mt{border:2px solid var(--line);border-bottom-width:4px;background:var(--card);border-radius:14px;padding:10px 8px;font-size:16px;font-weight:800;min-height:58px;color:inherit}
+.mt.han{font-size:24px;font-family:"Noto Sans TC",sans-serif;font-weight:700}
+.mt.sel{border-color:var(--sky);background:var(--sky-bg)}
+.mt.done{border-color:var(--jade);background:var(--jade-bg);opacity:.55;pointer-events:none}
+.mt.bad{border-color:var(--coral);background:var(--coral-bg);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.tfbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tfbtns .opt{align-items:center;font-size:22px;min-height:76px}
+.combo{display:inline-block;margin-left:8px;color:var(--coral);font-weight:900}
 .grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .grades .btn{padding:10px 4px;font-size:13px;flex-direction:column;gap:0;text-transform:none;letter-spacing:0}
 .grades .btn small{font-weight:700;opacity:.85}
@@ -534,10 +557,23 @@ function renderQ(q,done,opts={}){
   body.innerHTML=head+`<div class="prompt-row">${q.say?sbtn(q.say,!q.prompt):''}${q.prompt?`<div>${q.promptHtml||`<span class="han">${esc(q.prompt)}</span>`}${q.sub?`<div class="py">${esc(q.sub)}</div>`:''}</div>`:''}</div><div class="opts">${order.map(i=>{const o=q.opts[i];return `<button class="opt" data-i="${i}">${o.han?`<span class="han">${esc(o.t)}</span>`:esc(o.t)}${o.s?`<span class="py small">${esc(o.s)}</span>`:''}</button>`}).join('')}</div>`;
   body.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(q._answered)return;body.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.i;checkBtn(true)});
  }else if(q.k==='build'){
-  const tiles=q._tiles||(q._tiles=shuffle(q.tiles.map((t,i)=>({t,i}))));const placed=[];
+  const tiles=q._tiles||(q._tiles=shuffle([...q.tiles,...(q.extra||[])].map((t,i)=>({t,i}))));const placed=[];
   body.innerHTML=head+`<div class="prompt-row"><div class="han" style="font-size:22px;font-family:Nunito">${esc(q.en)}</div></div><div class="tray" id="tray"></div><div class="bank" id="bank">${tiles.map((x,j)=>`<button class="tile" data-j="${j}">${esc(x.t)}</button>`).join('')}</div>`;
-  const draw=()=>{$('#tray').innerHTML=placed.map((j,k)=>`<button class="tile" data-k="${k}">${esc(tiles[j].t)}</button>`).join('');body.querySelectorAll('#bank .tile').forEach(b=>b.classList.toggle('used',placed.includes(+b.dataset.j)));$('#tray').querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(q._answered)return;placed.splice(+b.dataset.k,1);draw()});sel=placed.length?placed.map(j=>tiles[j].t).join(''):null;checkBtn(placed.length===tiles.length)};
+  const draw=()=>{if(q.need&&placed.length>q.need)placed.length=q.need;$('#tray').innerHTML=placed.map((j,k)=>`<button class="tile" data-k="${k}">${esc(tiles[j].t)}</button>`).join('');body.querySelectorAll('#bank .tile').forEach(b=>b.classList.toggle('used',placed.includes(+b.dataset.j)));$('#tray').querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(q._answered)return;placed.splice(+b.dataset.k,1);draw()});sel=placed.length?placed.map(j=>tiles[j].t).join(''):null;checkBtn(placed.length===(q.need||tiles.length))};
   body.querySelectorAll('#bank .tile').forEach(b=>b.onclick=()=>{if(q._answered)return;const j=+b.dataset.j;if(!placed.includes(j)){placed.push(j);draw()}});draw();
+ }else if(q.k==='match'){
+  const L=q._L||(q._L=shuffle(q.pairs.map((_,i)=>i))),R=q._R||(q._R=shuffle(q.pairs.map((_,i)=>i)));let pickL=null,pickR=null,got=0;q._miss=0;
+  body.innerHTML=head+`<p class="mute small" style="margin-top:-6px">Tap a word on the left, then its partner on the right.</p><div class="match"><div class="col">${L.map(i=>`<button class="mt han" data-l="${i}">${esc(q.pairs[i][0])}</button>`).join('')}</div><div class="col">${R.map(i=>`<button class="mt" data-r="${i}">${esc(q.pairs[i][1])}</button>`).join('')}</div></div>`;
+  const tryPair=()=>{if(pickL==null||pickR==null)return;const a=body.querySelector(`[data-l="${pickL}"]`),b=body.querySelector(`[data-r="${pickR}"]`);
+   if(pickL===pickR){a.classList.remove('sel');b.classList.remove('sel');a.classList.add('done');b.classList.add('done');say(q.pairs[pickL][0]);got++;if(got===q.pairs.length){sel=1;q._answered=false;check()}}
+   else{q._miss++;[a,b].forEach(x=>{x.classList.remove('sel');x.classList.add('bad');setTimeout(()=>x.classList.remove('bad'),350)})}
+   pickL=pickR=null};
+  body.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{body.querySelectorAll('[data-l]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');pickL=+b.dataset.l;tryPair()});
+  body.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{body.querySelectorAll('[data-r]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');pickR=+b.dataset.r;tryPair()});
+  foot(`<span class="mute small">Match all ${q.pairs.length} pairs</span><span></span>`);return;
+ }else if(q.k==='tf'){
+  body.innerHTML=head+`<div class="prompt-row">${q.say?sbtn(q.say):''}<div><span class="han">${esc(q.prompt)}</span>${q.sub?`<div class="py">${esc(q.sub)}</div>`:''}<div style="font-size:20px;font-weight:800;margin-top:6px">= ${esc(q.claim)} ?</div></div></div><div class="tfbtns"><button class="opt" data-v="1">✓ True</button><button class="opt" data-v="0">✗ False</button></div>`;
+  body.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(q._answered)return;body.querySelectorAll('[data-v]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.v;checkBtn(true)});
  }else if(q.k==='type'){
   body.innerHTML=head+`<div class="prompt-row">${q.say?sbtn(q.say):''}<div><span class="han">${esc(q.prompt)}</span>${q.sub?`<div class="mute">${esc(q.sub)}</div>`:''}</div></div><input class="txt" id="typ" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(q.ph||'Type your answer')}">`;
   const inp=$('#typ');inp.oninput=()=>{sel=inp.value.trim()||null;checkBtn(!!sel)};inp.onkeydown=e=>{if(e.key==='Enter'&&sel){e.preventDefault();$('#chk')?.click()}};setTimeout(()=>inp.focus(),50);
@@ -546,12 +582,15 @@ function renderQ(q,done,opts={}){
  function check(){
   if(sel==null)return;q._answered=true;let ok;
   if(q.k==='mc'){ok=sel===q.a;q.given=q.opts[sel].t}
-  else if(q.k==='build'){ok=sel===q.tiles.join('');q.given=sel}
+  else if(q.k==='build'){ok=sel===(q.ans||q.tiles.join(''));q.given=sel}
+  else if(q.k==='match'){ok=q._miss===0;q.given=q._miss?q._miss+' wrong tries':'all matched'}
+  else if(q.k==='tf'){ok=(sel===1)===q.truth;q.given=sel?'True':'False'}
   else{const g=normPy(sel);ok=q.accept.some(a=>normPy(a)===g)||q.acceptRaw?.some(a=>a.trim().toLowerCase()===sel.trim().toLowerCase());q.given=sel}
   q.ok=ok;
   if(opts.testMode){done(ok);return}
+  if(q.k==='tf')body.querySelectorAll('[data-v]').forEach(b=>{const v=+b.dataset.v;if((v===1)===q.truth)b.classList.add('right');else if(v===sel)b.classList.add('wrong')});
   if(q.k==='mc')body.querySelectorAll('.opt').forEach(b=>{const i=+b.dataset.i;if(i===q.a)b.classList.add('right');else if(i===sel)b.classList.add('wrong')});
-  const correct=q.k==='mc'?q.opts[q.a].t+(q.opts[q.a].s?` (${q.opts[q.a].s})`:''):q.k==='build'?q.tiles.join('')+(q.p?` · ${q.p}`:''):q.show;
+  const correct=q.k==='mc'?q.opts[q.a].t+(q.opts[q.a].s?` (${q.opts[q.a].s})`:''):q.k==='build'?(q.ans||q.tiles.join(''))+(q.p?` · ${q.p}`:''):q.k==='tf'?(q.truth?'True':'False'):q.k==='match'?`All matched, with ${q._miss} wrong ${q._miss===1?'try':'tries'}`:q.show;
   foot(`<div class="fb">${ok?'Nice! 很好！':'Correct answer:'}<small>${ok?esc(q.why||''):esc(correct)+(q.why?' · '+esc(q.why):'')}</small></div><button class="btn ${ok?'':'coral'}" id="cont">Continue</button>`,ok?'good':'bad');
   $('#cont').onclick=()=>done(ok);$('#cont').focus();
  }
@@ -571,6 +610,21 @@ function qCloze(w,pool){const ex=w.ex;if(!ex||!ex[0].includes(w.h))return null;c
 function qGrammar(g,l){if(g.t==='build')return{k:'build',title:'Build the sentence',en:g.en,tiles:g.w,p:g.p,why:'',sec:'Grammar',lesson:l.id};return{k:'mc',title:g.en,prompt:g.q,opts:g.o.map(t=>({t,han:/[一-鿿]/.test(t)})),a:g.a,why:g.why,sec:'Grammar',lesson:l.id}}
 function qListenSentence(ex,pool){const ds=shuffle(pool.filter(x=>x[2]!==ex[2])).slice(0,3);return{k:'mc',title:'Listen. What does it mean?',say:ex[0],opts:[{t:ex[2]},...ds.map(d=>({t:d[2]}))],a:0,why:`${ex[0]} (${ex[1]}) = ${ex[2]}`,sec:'Listening'}}
 function qReading(l,rq,first,r){r=r||l.d1;return{k:'mc',tag:first?'Reading':'',title:`${rq.q}  ${rq.en}`,promptHtml:`<div class="card" style="font-size:18px">${r.lines.map(x=>`<div class="zh"><b>${esc(x[0])}：</b>${esc(x[1])}</div>`).join('')}</div>`,prompt:' ',opts:rq.o.map(t=>({t})),a:rq.a,why:rq.why,sec:'Reading',lesson:l.id}}
+
+/* more practice types */
+const isHan=t=>/^[一-鿿]+$/.test(t);
+function qTF(w,pool){const truth=Math.random()<0.5;const d=distract(w,pool,'en',1)[0];const t=truth||!d;return{k:'tf',title:'True or false?',prompt:w.h,sub:S.settings.py?w.p:'',say:w.h,claim:t?w.en:d.en,truth:t,why:`${w.h} (${w.p}) = ${w.en}`,word:w.h,sec:'Vocabulary'}}
+function qBuildWord(w,pool){const cs=[...w.h];if(cs.length<2||!isHan(w.h))return null;const ex=shuffle([...new Set(pool.flatMap(x=>[...x.h]).filter(c=>isHan(c)&&!cs.includes(c)))]).slice(0,2);
+ return{k:'build',title:'Build the word with the characters',en:`${w.en}  ·  ${w.p}`,tiles:cs,extra:ex,need:cs.length,ans:w.h,p:w.p,why:`${w.h} (${w.p}) = ${w.en}`,word:w.h,sec:'Writing'}}
+function qListenPinyin(w,pool){const ds=distract(w,pool,'p');if(ds.length<3)return null;return{k:'mc',title:'Listen. Which pinyin do you hear?',say:w.h,opts:[{t:w.p},...ds.map(d=>({t:d.p}))],a:0,why:`You heard ${w.h} (${w.p}) = ${w.en}`,word:w.h,sec:'Listening'}}
+function qExMeaning(w){if(!w.ex)return null;const allEx=WORDS.filter(x=>x.ex&&x.h!==w.h).map(x=>x.ex);const q=qListenSentence(w.ex,allEx);q.title='Read and listen. What does this sentence mean?';q.prompt=w.ex[0];q.sub=S.settings.py?w.ex[1]:'';q.word=w.h;return q}
+function qMatch(ws){return{k:'match',title:'Match the pairs',pairs:ws.map(w=>[w.h,w.en]),why:'Every pair matched on the first try!',sec:'Vocabulary'}}
+const PRACTICE_TYPES=[[qMeaning,'📖 Meaning'],[qListen,'🎧 Listening'],[qTF,'✅ True or false'],[qCloze,'✏️ Fill the blank'],[qReverse,'🔎 Find the word'],[qBuildWord,'🧩 Build the word'],[qListenPinyin,'🎧 Hear the pinyin'],[qPinyin,'🔤 Pinyin'],[qExMeaning,'💬 Example sentence'],[qTypeHanFromEn,'🧠 Memory'],[qTF,'✅ True or false'],[qTypePy,'⌨️ Type the pinyin']];
+function practiceQs(words,pool){const off=Math.floor(Math.random()*PRACTICE_TYPES.length);
+ const qs=words.map((w,i)=>{for(let k=0;k<PRACTICE_TYPES.length;k++){const [f,tag]=PRACTICE_TYPES[(i+off+k)%PRACTICE_TYPES.length];const q=f(w,pool);if(q)return Object.assign(q,{tag})}return Object.assign(qMeaning(w,pool),{tag:'📖 Meaning'})});
+ const out=shuffle(qs);const m=n=>Object.assign(qMatch(pick(words,Math.min(n,words.length))),{tag:'🎯 Match pairs'});
+ if(words.length>=4){out.splice(Math.min(7,out.length),0,m(5));out.splice(Math.min(15,out.length),0,m(5))}
+ return out}
 
 /* ---------- LESSON FLOW ---------- */
 const STEPS=[['review','Review',10],['radicals','Radicals',10],['words1','Vocabulary I',15],['read1','Dialogue I',10],['grammar','Grammar',15],['words2','Vocabulary II',10],['read2','Dialogue II',10],['partner','Talk with 小美',10],['quiz','Quiz',5]];
@@ -599,7 +653,8 @@ function runQuestions(qs,ctx,next,opts={}){
  let i=0;const queue=qs.slice();const retry=new Set();
  const one=()=>{if(i>=queue.length)return next();const q=queue[i];delete q._answered;delete q._order;delete q._tiles;
   if(opts.bar)opts.bar(i/queue.length);
-  renderQ(q,ok=>{if(opts.onResult)opts.onResult(q,ok);ctx.total++;if(ok){ctx.score++;ctx.earned+=2}else if(q.word){lapse(q.word);if(!retry.has(q)&&opts.retry!==false){retry.add(q);queue.push(q)}}i++;one()})};one()}
+  if(opts.combo){if(q._tag0==null)q._tag0=q.tag||'';q.tag=q._tag0+((ctx.streak||0)>=2?`  ·  🔥 ${ctx.streak} in a row`:'')}
+  renderQ(q,ok=>{if(opts.onResult)opts.onResult(q,ok);ctx.total++;if(opts.combo){ctx.streak=ok?(ctx.streak||0)+1:0;ctx.best=Math.max(ctx.best||0,ctx.streak);if(!ok&&q.word)(ctx.missed=ctx.missed||new Set).add(q.word)}if(ok){ctx.score++;ctx.earned+=2}else if(q.word){lapse(q.word);if(!retry.has(q)&&opts.retry!==false){retry.add(q);queue.push(q)}}i++;one()})};one()}
 function stepReview(ctx,next){
  // Revision as a quiz: due flashcards first, topped up with older words, plus grammar from earlier lessons.
  const due=dueCards().slice(0,20).map(W).filter(Boolean);const dueSet=new Set(due.map(w=>w.h));
@@ -791,35 +846,70 @@ function nbGramQuiz(id,gi){const l=LESSONS.find(x=>x.id===id);if(!l)return;const
  runQuestions(shuffle(gs.flatMap(g=>g.quiz.map(q=>Object.assign(qGrammar(q,l),{tag:'Grammar · '+g.point})))),ctx,()=>nbDone(ctx,'語法沒問題！'),{bar:setBar})}
 
 /* ---------- FLASHCARDS ---------- */
+// Two-sided card: tap to flip, tap again to flip back. Audio buttons do not flip.
+function cardFaces(w,enFirst){
+ const front=enFirst?`<div><div class="en" style="font-size:30px;font-weight:900">${esc(w.en)}</div><div class="hint">How do you say it in Chinese? Tap to flip</div></div>`:`<div><div class="bigzh">${esc(w.h)}</div><div class="hint">What does it mean? Tap to flip</div></div>`;
+ const back=`<div><div class="bigzh" style="font-size:clamp(48px,10vw,80px)">${esc(w.h)}</div><div class="py" style="font-size:24px">${esc(w.p)}</div><div class="en" style="font-size:20px;font-weight:800">${esc(w.en)}</div><div class="spacer" style="height:8px"></div>${sbtn(w.h,1)}${w.ex?`<div class="wex">${sbtn(w.ex[0])}<div class="t"><div class="zh">${esc(w.ex[0])}</div><div class="py small">${esc(w.ex[1])}</div><div class="en small">${esc(w.ex[2])}</div></div></div>`:''}<div class="hint">Lesson ${w.lesson} · tap to flip back</div></div>`;
+ return `<div class="fcwrap"><div class="fcard" id="fc" tabindex="0" role="button" aria-label="Flip card"><div class="card face front">${front}</div><div class="card face back">${back}</div></div></div>`}
+function bindFlip(onFlip){const fc=$('#fc');const flip=()=>{fc.classList.toggle('flip');onFlip&&onFlip(fc.classList.contains('flip'))};
+ fc.onclick=e=>{if(e.target.closest('button'))return;flip()};fc.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};return flip}
 function flashSession(list,done,ctx){
  let i=0;const q=list.slice();const total=q.length;
  const show=()=>{
   if(i>=q.length){done&&done();return}
   setBar(Math.min(1,i/Math.max(total,1)));
-  const h=q[i],w=W(h),rev=Math.random()<0.35;let flipped=false;
-  const front=rev?`<div><div class="en" style="font-size:28px;font-weight:900">${esc(w.en)}</div><p class="mute">Say and write it in Chinese</p></div>`:`<div><div class="bigzh">${esc(w.h)}</div><p class="mute">What does it mean? How do you say it?</p></div>`;
-  const back=`<div><div class="bigzh">${esc(w.h)}</div><div class="py" style="font-size:24px">${esc(w.p)}</div><div class="en" style="font-size:20px;font-weight:800">${esc(w.en)}</div><p class="mute small">Lesson ${w.lesson}</p>${sbtn(w.h,1)}</div>`;
-  $('#rbody').innerHTML=`<span class="step-tag">Card ${Math.min(i+1,q.length)} of ${q.length}</span><div class="card flash" id="fc" tabindex="0" role="button" aria-label="Flip card">${front}</div>`;
-  const flip=()=>{if(flipped)return;flipped=true;$('#fc').innerHTML=back;say(w.h);
+  const h=q[i],w=W(h),rev=Math.random()<0.35;let graded=false;
+  $('#rbody').innerHTML=`<span class="step-tag">Card ${Math.min(i+1,q.length)} of ${q.length}</span>${cardFaces(w,rev)}`;
+  const grades=()=>{if(graded)return;graded=true;
    const c=S.srs[h]||{i:0,r:0,e:2.5};const nxt=g=>{const t={...c};if(g===0)return'now';if(g===1)return Math.max(1,Math.round(t.i*1.2))+'d';if(g===2)return(t.r===0?1:t.r===1?3:Math.round(t.i*t.e))+'d';return(t.r===0?3:Math.round(Math.max(1,t.i)*t.e*1.3))+'d'};
    foot(`<div class="grades" style="width:100%"><button class="btn coral" data-g="0">Again<small>${nxt(0)}</small></button><button class="btn sun" data-g="1">Hard<small>${nxt(1)}</small></button><button class="btn" data-g="2">Good<small>${nxt(2)}</small></button><button class="btn sky" data-g="3">Easy<small>${nxt(3)}</small></button></div>`);
    $('#rfin').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=+b.dataset.g;grade(h,g);if(ctx){ctx.total++;if(g>0){ctx.score++;ctx.earned+=1}}if(g===0)q.push(h);i++;save();show()})};
-  $('#fc').onclick=flip;$('#fc').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
+  const flip=bindFlip(on=>{if(on){say(w.h);grades()}});
   foot(`<span class="mute small">Think of the answer first, then flip.</span><button class="btn sky" id="fl">Show answer</button>`);$('#fl').onclick=flip;
+ };show();
+}
+// Browse the deck in lesson order: flip any card, go Previous / Next, jump to a lesson. Does not change the review schedule.
+const FCK='bobo-fc-browse';
+function browseCards(startLesson){
+ const seen=new Set();const list=WORDS.filter(w=>S.srs[w.h]&&!seen.has(w.h)&&seen.add(w.h));if(!list.length)return;
+ let st={};try{st=JSON.parse(localStorage.getItem(FCK)||'{}')}catch(e){}
+ let i=startLesson!=null?Math.max(0,list.findIndex(w=>w.lesson>=startLesson)):Math.min(Math.max(0,list.findIndex(w=>w.h===st.h)),list.length-1),enFirst=!!st.en,auto=st.auto!==false;
+ const keep=()=>{try{localStorage.setItem(FCK,JSON.stringify({h:list[i].h,en:enFirst,auto}))}catch(e){}};
+ const lessons=[...new Set(list.map(w=>w.lesson))];
+ const onKey=e=>{if(!RUN.open||!$('#fc'))return;if(e.key==='ArrowRight'){e.preventDefault();go(1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}};
+ openRun('Flip cards',()=>document.removeEventListener('keydown',onKey));RUN.confirmClose=false;document.addEventListener('keydown',onKey);
+ const go=d=>{const j=i+d;if(j<0||j>=list.length)return;i=j;show()};
+ const show=()=>{const w=list[i];keep();setBar((i+1)/list.length);
+  $('#rbody').innerHTML=`<div class="fcbar"><select id="fcl" aria-label="Jump to lesson">${lessons.map(n=>`<option value="${n}" ${n===w.lesson?'selected':''}>Lesson ${n} · ${esc((LESSONS.find(l=>l.id===n)||{}).title||'')}</option>`).join('')}</select><span class="step-tag" style="margin:0">Card ${i+1} of ${list.length}</span></div>
+   <div class="tabs" style="margin-bottom:10px"><button data-f="zh" class="${enFirst?'':'on'}">中文 first</button><button data-f="en" class="${enFirst?'on':''}">English first</button><button data-f="au" class="${auto?'on':''}">🔊 Auto audio</button></div>
+   ${cardFaces(w,enFirst)}<p class="mute center small" style="margin-top:10px">Tap the card to flip it. Swipe or use ← → to move.</p>`;
+  const flip=bindFlip(on=>{if(on&&auto)say(w.h)});
+  $('#fcl').onchange=e=>{const n=+e.target.value;i=Math.max(0,list.findIndex(x=>x.lesson===n));show()};
+  $('#rbody').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=b.dataset.f;if(f==='au')auto=!auto;else enFirst=f==='en';show()});
+  const fc=$('#fc');let x0=null,y0=0;fc.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  fc.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3){e.preventDefault();fc.onclick=null;go(dx<0?1:-1)}},{passive:false});
+  foot(`<div class="fcnav"><button class="btn ghost" id="pv" ${i?'':'disabled'}>‹ Prev</button><button class="btn sky" id="fl">Flip</button><button class="btn" id="nx" ${i<list.length-1?'':'disabled'}>Next ›</button></div>`);
+  $('#pv').onclick=()=>go(-1);$('#nx').onclick=()=>go(1);$('#fl').onclick=flip;
+  if(!enFirst&&auto)say(w.h);
  };show();
 }
 function viewCards(m){
  const due=dueCards(),all=Object.keys(S.srs).filter(h=>WMAP[h]);
  const mastered=all.filter(h=>S.srs[h].i>=21).length,young=all.length-mastered;
  const hard=all.filter(h=>S.srs[h].l>=2).sort((a,b)=>S.srs[b].l-S.srs[a].l).slice(0,20);
- m.innerHTML=topbar()+`<section class="hero" style="background:var(--sky)"><div><div class="kick">Spaced repetition flashcards</div><h1>${due.length} cards due</h1><p class="lt">${due.length?'Review them now: about '+Math.max(1,Math.round(due.length*0.3))+' minutes.':'All caught up! New cards arrive after each lesson.'}</p><div class="row">${due.length?'<button class="btn" id="rev" style="color:var(--sky-d)">Review now</button>':''}${all.length?'<button class="btn ghost" id="cram" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.5);box-shadow:none">Practise 20 random</button>':''}</div></div><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg></section>
+ m.innerHTML=topbar()+`<section class="hero" style="background:var(--sky)"><div><div class="kick">Spaced repetition flashcards</div><h1>${due.length} cards due</h1><p class="lt">${due.length?'Review them now: about '+Math.max(1,Math.round(due.length*0.3))+' minutes.':'All caught up! New cards arrive after each lesson.'}</p><div class="row">${due.length?'<button class="btn" id="rev" style="color:var(--sky-d)">Review now</button>':''}${all.length?'<button class="btn" id="browse" style="color:var(--sky-d)">Flip through cards</button><button class="btn ghost" id="cram" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.5);box-shadow:none">Practise 20 random</button>':''}</div></div><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg></section>
  <div class="stats"><div class="card stat j"><b>${all.length}</b>Words in your deck</div><div class="card stat s"><b>${young}</b>Learning</div><div class="card stat g"><b>${mastered}</b>Mastered (21+ days)</div></div>
  ${hard.length?`<div class="card"><h3>Words you find hard</h3><div class="wl">${hard.map(h=>`<span class="zh">${esc(h)} <span class="py small">${esc(W(h).p)}</span></span>`).join('')}</div></div><div class="spacer"></div>`:''}
- <div class="card"><h3>All your words by lesson</h3>${LESSONS.filter(l=>l.words.some(w=>S.srs[w[0]])).map(l=>`<details><summary>Lesson ${l.id} · ${esc(l.title)}</summary><div class="wl">${l.words.map(w=>`<button class="chip zh" data-say="${esc(w[0])}">${esc(w[0])} · ${esc(w[1])} · ${esc(w[2])}</button>`).join('')}</div></details>`).join('')||'<p class="mute">Finish your first lesson to start your deck.</p>'}</div>`;
+ <div class="card"><h3>All your words by lesson</h3>${LESSONS.filter(l=>l.words.some(w=>S.srs[w[0]])).map(l=>`<details><summary>Lesson ${l.id} · ${esc(l.title)}</summary><button class="btn ghost" data-browse="${l.id}" style="min-height:40px;padding:6px 14px;margin:8px 0">Flip through Lesson ${l.id}</button><div class="wl">${l.words.map(w=>`<button class="chip zh" data-say="${esc(w[0])}">${esc(w[0])} · ${esc(w[1])} · ${esc(w[2])}</button>`).join('')}</div></details>`).join('')||'<p class="mute">Finish your first lesson to start your deck.</p>'}</div>`;
  const r=$('#rev');if(r)r.onclick=()=>{openRun('Flashcards');flashSession(dueCards().slice(0,60),()=>{markStudy();save();$('#rbody').innerHTML=`<div class="celebrate"><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg><h1>Review done!</h1><p>See you tomorrow for the next cards.</p></div>`;foot('<span></span><button class="btn" id="nx">Done</button>');$('#nx').onclick=closeRun})};
- const c=$('#cram');if(c)c.onclick=()=>{openRun('Practice');const list=pick(all,20);let i=0;
-  // practice without changing the schedule (except misses)
-  const ctx={total:0,score:0,earned:0};runQuestions(list.map(h=>[qMeaning,qReverse,qListen][i++%3](W(h),WORDS)),ctx,()=>{S.xp+=ctx.earned;markStudy();save();$('#rbody').innerHTML=`<div class="celebrate"><h1>${ctx.score}/${ctx.total} correct</h1><p>+${ctx.earned} XP</p></div>`;foot('<span></span><button class="btn" id="nx">Done</button>');$('#nx').onclick=closeRun},{bar:setBar})};
+ const bw=$('#browse');if(bw)bw.onclick=()=>browseCards();m.querySelectorAll('[data-browse]').forEach(b=>b.onclick=()=>browseCards(+b.dataset.browse));
+ const c=$('#cram');if(c)c.onclick=()=>{openRun('Practice');RUN.confirmClose=false;const words=pick(all,20).map(W);
+  // practice without changing the schedule (except misses); 20 words, mixed exercise types, plus 2 match rounds
+  const deck=all.map(W),pool=deck.length>=8?deck:WORDS;
+  const ctx={total:0,score:0,earned:0,streak:0,best:0};
+  runQuestions(practiceQs(words,pool),ctx,()=>{S.xp+=ctx.earned;markStudy();save();setBar(1);const miss=[...(ctx.missed||[])].map(W).filter(Boolean);
+   $('#rbody').innerHTML=`<div class="celebrate"><svg class="mascot" viewBox="0 0 64 64"><use href="#bobo"/></svg><h1>${ctx.score}/${ctx.total} correct</h1><p class="zh" style="font-size:22px">${ctx.score>=ctx.total*0.9?'太厲害了！':ctx.score>=ctx.total*0.7?'很好！':'加油！'}</p><div class="stats" style="max-width:520px;margin:16px auto"><div class="card stat y"><b>+${ctx.earned}</b>XP</div><div class="card stat s"><b>🔥 ${ctx.best}</b>Best streak</div><div class="card stat j"><b>${words.length}</b>Words</div></div>${miss.length?`<div class="card" style="text-align:left;max-width:520px;margin:0 auto"><h3>Words to look at again</h3><p class="mute small">They are back in today's flashcards.</p><div class="chips">${miss.map(w=>`<button class="chip" data-say="${esc(w.h)}"><span class="zh">${esc(w.h)}</span> <small>${esc(w.p)} · ${esc(w.en)}</small></button>`).join('')}</div></div>`:''}</div>`;
+   foot('<button class="btn ghost" id="again">Practise again</button><button class="btn" id="nx">Done</button>');$('#nx').onclick=closeRun;$('#again').onclick=()=>{closeRun();setTimeout(()=>$('#cram')&&$('#cram').click(),50)}},{bar:setBar,combo:true})};
 }
 
 /* ---------- AI PARTNER ---------- */
@@ -1130,7 +1220,7 @@ function viewProgress(m){
  <div class="row" style="margin-top:12px"><button class="btn ghost" data-say="你好！我是波波。我們一起學中文吧！">Test audio</button></div>
  </div><div class="spacer"></div>
  <div class="grid2"><div class="card"><h3>Account &amp; sync</h3>${!CFG.supabaseUrl?'<p class="small mute">Sync is not set up yet. Your progress is saved on this device.</p>':mode==='db'?`<p>Signed in as <b id="acct"></b>. Your progress syncs between your phone and laptop.</p><button class="btn ghost" id="so">Sign out</button>`:`<p class="small mute">Sign in with the same email on your phone and laptop to sync.</p><input class="txt" id="em" type="email" autocomplete="email" placeholder="Email"><div class="spacer" style="height:8px"></div><input class="txt" id="pw" type="password" autocomplete="current-password" placeholder="Password (6+ characters)"><div class="row" style="margin-top:10px"><button class="btn" id="si">Sign in</button><button class="btn ghost" id="su">Create account</button></div><p class="small" id="amsg"></p>`}</div>
- <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v13</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
+ <div class="card"><h3>AI partner 小美 <span class="small mute" style="font-weight:600">· app v14</span></h3><p class="small mute">Uses your free Google Gemini key. It is stored only on this device. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="txt" id="gk" type="password" autocomplete="off" placeholder="Paste your Gemini API key"><div class="spacer" style="height:8px"></div><label class="small mute">Model <input class="txt" id="gm" style="font-size:15px;padding:8px 10px" value=""></label><div class="row" style="margin-top:10px"><button class="btn" id="gs">Save</button><button class="btn ghost" id="gt">Test 小美</button></div><p class="small" id="gmsg"></p></div></div><div class="card" style="margin-top:16px">
  <details><summary>Backup or move progress</summary><p class="small mute">Copy this text to keep a backup. Paste a backup and press Restore to load it.</p><textarea class="txt" id="bk" rows="4" style="font-size:13px"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkc">Copy backup</button><button class="btn coral" id="bkr">Restore</button></div></details>
  <details><summary>Start over</summary><p class="small">This erases all lessons, cards and tests.</p><button class="btn coral" id="reset">Erase my progress</button></details></div>
  <div class="spacer"></div><p class="small mute">Words and grammar follow 當代中文課程 1 (A Course in Contemporary Chinese 1), Lessons 1–15, at TOCFL A1 level. Dialogues are short practice versions set in the book's situations.</p>`;
